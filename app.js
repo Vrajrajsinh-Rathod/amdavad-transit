@@ -102,11 +102,26 @@
       return { walk: true, pts: [a, b] };
     });
   }
-  function fitRoute() { const sg = selSegs(); if (!sg) return; const all = []; sg.forEach((s) => s.pts.forEach((p) => all.push(p))); fitBox(all); }
+  function fitRoute() { const sg = selSegs(); if (!sg) return; const all = []; sg.forEach((s) => { s.pts.forEach((p) => all.push(p)); if (s.walk) { const r = walkPath(s.pts[0], s.pts[1]); if (r) r.forEach((q) => all.push({ lat: q[0], lon: q[1] })); } }); fitBox(all); }
 
   function pinIcon(kind) {
     return L.divIcon({ className: "", iconSize: [34, 42], iconAnchor: [17, 40],
       html: `<div class="pin ${kind}"><span></span></div>` });
+  }
+
+  /* ---------- walking paths that follow real roads (OSM foot routing) ---------- */
+  const walkCache = {};
+  function walkPath(a, b) {
+    const key = [a.lon, a.lat, b.lon, b.lat].map((v) => v.toFixed(5)).join(",");
+    const hit = walkCache[key];
+    if (hit) return hit.pts || null;
+    walkCache[key] = { pts: null, loading: true };
+    const url = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/" + a.lon.toFixed(6) + "," + a.lat.toFixed(6) + ";" + b.lon.toFixed(6) + "," + b.lat.toFixed(6) + "?overview=full&geometries=geojson";
+    fetch(url).then((r) => r.json()).then((j) => {
+      const c = j && j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
+      if (c && c.length > 1) { walkCache[key].pts = [[a.lat, a.lon]].concat(c.map((p) => [p[1], p[0]]), [[b.lat, b.lon]]); draw(); }
+    }).catch(() => {});
+    return null;
   }
 
   function draw() {
@@ -126,7 +141,12 @@
     // selected route
     const onRoute = new Set(), ends = new Set();
     if (segs) segs.forEach((s) => {
-      if (s.walk) L.polyline(s.pts.map(ll), { color: cv("--walk"), weight: 5, dashArray: "1 10", lineCap: "round", interactive: false }).addTo(G.route);
+      if (s.walk) {
+        const road = walkPath(s.pts[0], s.pts[1]);
+        const pts = road && road.length > 1 ? road : s.pts.map(ll);
+        L.polyline(pts, { color: "#ffffff", weight: 11, opacity: 0.95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
+        L.polyline(pts, { color: road ? "#1a56db" : "#7b8794", weight: 5.5, dashArray: road ? "0.1 10" : "4 9", lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
+      }
       else {
         s.ride.stops.forEach((id) => onRoute.add(id)); ends.add(s.ride.from); ends.add(s.ride.to);
         const c = s.pts.map(ll);
