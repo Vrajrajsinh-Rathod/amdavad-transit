@@ -20,8 +20,8 @@
       kSaved: "Saved", savePh: "Name this place, e.g. Gopi shop", saveBtn: "⭐ Save", delBtn: "🗑 Remove", savedOk: "Saved. You can now search it by name.", savedHint: "Saved places",
       leave: "Leave", now: "Now", leaveAt: "Leave at", arriveAt: "Arrive", trainAt: "Train", nextTrains: "Next trains", towards: "towards", noMore: "no more today",
       sFastest: "Fastest", sCheapest: "Cheapest", sFewest: "Fewest changes", sLeast: "Least walking", free: "Free", approx: "approx.",
-      parkNote: "Park at the station (parking not included)", driveNote: "Auto, cab and bike costs are estimates and include the first or last stretch to or from the station. Real fares and surge can differ.",
-      tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
+      parkNote: "Park at the station (parking not included)", whyNote: "", driveNote: "Auto, cab and bike costs are estimates and include the first or last stretch to or from the station. Real fares and surge can differ.",
+      suggested: "Suggested", tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
       noSvc: "No service for this trip right now", lastFrom: "Last train from", firstTom: "First train tomorrow", metroDown: "No transit service is running at this time.",
       ownBike: "Your own two-wheeler: fuel only", ownCar: "Your own car: fuel only, parking not included", autoN: "Metered auto at the government rate. Real autos and app rides often charge more.",
       cabN: "Rough cab estimate. Real app prices vary with demand.", walkN: "Follows the road network.", cycleN: "Follows cycling-friendly roads.", loadingRoad: "Getting the road route…",
@@ -177,7 +177,7 @@
         const road = walkPath(s.pts[0], s.pts[1], s.veh);
         const pts = road && road.length > 1 ? road : s.pts.map(ll);
         L.polyline(pts, { color: "#ffffff", weight: 11, opacity: 0.95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
-        if (s.veh) L.polyline(pts, { color: { auto: "#d97706", cab: "#111827", bike: "#7c3aed" }[s.veh], weight: 6, dashArray: road ? null : "4 9", lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
+        if (s.veh) L.polyline(pts, { color: { auto: "#d97706", cab: "#111827" }[s.veh], weight: 6, dashArray: road ? null : "4 9", lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
         else L.polyline(pts, { color: road ? "#1a56db" : "#7b8794", weight: 5.5, dashArray: road ? "0.1 10" : "4 9", lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
       }
       else {
@@ -367,17 +367,25 @@
     fewest: (a, b) => a.changes - b.changes || a.arrKey - b.arrKey, least: (a, b) => a.walkKm - b.walkKm || a.arrKey - b.arrKey };
   function prepare() {
     const st = startMin(), day = curDay();
+    const dk = state.from && state.to ? R.km(state.from, state.to) : 0;
     state.results.forEach((r) => {
       r.sim = S.simulate(r, st, day); r.fare = S.fare(r.legs);
       r.walkKm = r.legs.filter((l) => l.type === "walk").reduce((a, l) => a + (l.km || 0), 0);
       r.arrKey = r.sim.ok ? r.sim.arr : 1e9 + r.totalMin;
+    });
+    // "Auto/cab to the station + train" only makes sense if it beats doing the whole trip by that vehicle
+    state.results = state.results.filter((r) => {
+      if (!r.access) return true;
+      const V = R.CFG.veh[r.access], k = dk * V.detour, direct = V.pick + k / V.kmh * 60;
+      const dfare = r.access === "auto" ? 25 + 20 * Math.max(0, k - 1.2) : 50 + 13 * k;
+      return r.totalMin <= direct * 0.85 - 2 || (r.fare.total <= dfare - 30 && r.totalMin <= direct * 1.8 + 5);
     });
     state.results.sort((a, b) => (a.sim.ok === b.sim.ok ? cmpBy[state.sort](a, b) : a.sim.ok ? -1 : 1));
     state.sel = 0;
   }
   /* road routes (OSM routing) for walk / cycle / auto / cab / bike / car */
   const roadCache = {}, roadBusy = {};
-  const PROF = { walk: "foot", cycle: "bike", auto: "car", cab: "car", bike: "car", car: "car" };
+  const PROF = { walk: "foot", cycle: "bike", auto: "car", cab: "car" };
   const rKey = (p) => [state.from.lat, state.from.lon, state.to.lat, state.to.lon].map((v) => v.toFixed(5)).join(",") + p;
   function road(profile) {
     if (!state.from || !state.to) return null; const key = rKey(profile);
@@ -396,8 +404,6 @@
     if (tab === "cycle") note = LX().cycleN;
     if (tab === "auto") { min = rd.min * 1.35 + 4; const f = Math.round(25 + 20 * Math.max(0, k - 1.2)); cost = [f, f]; note = LX().autoN; }
     if (tab === "cab") { min = rd.min * 1.35 + 5; const f = 50 + 13 * k; cost = [Math.round(f * 0.85 / 5) * 5, Math.round(f * 1.25 / 5) * 5]; note = LX().cabN; }
-    if (tab === "bike") { min = rd.min * 1.2; const f = Math.round(k * 2.5); cost = [f, f]; note = LX().ownBike; }
-    if (tab === "car") { min = rd.min * 1.35; const f = Math.round(k * 8); cost = [f, f]; note = LX().ownCar; }
     return { km: k, min, cost, note, est: rd.est, pts: rd.pts };
   }
   function selectTab(tab) {
@@ -427,7 +433,7 @@
     [pt("motera"), pt("kalupur")], [lm("IIM Ahmedabad"), lm("Kankaria Lake")],
     [pt("thaltejgam"), pt("giftcity")], [pt("b_maninagar"), pt("b_airport")] ]; }
   const gmUrl = (a, b) => "https://www.google.com/maps/dir/?api=1&origin=" + a.lat.toFixed(5) + "," + a.lon.toFixed(5) + "&destination=" + b.lat.toFixed(5) + "," + b.lon.toFixed(5) + "&travelmode=transit";
-  const vehIc = { auto: "🛺", cab: "🚕", bike: "🏍️" };
+  const vehIc = { auto: "🛺", cab: "🚕" };
   const vehName = (v) => LX()["t" + v[0].toUpperCase() + v.slice(1)] || v;
   const tagOf = (r) => (r.access ? vehName(r.access) + " + " + LX().tTransit : r.legs.some((l) => l.type === "ride") ? LX()[r.key] : LX().walkonly);
 
@@ -446,32 +452,35 @@
       <div class="h2">${esc(t.linesH)}</div><div class="lines">${lines}</div>`;
   }
 
-  const tabIcon = { transit: "🚇", walk: "🚶", cycle: "🚲", auto: "🛺", cab: "🚕", bike: "🏍️", car: "🚗" };
+  const tabIcon = { transit: "🚇", walk: "🚶", cycle: "🚲", auto: "🛺", cab: "🚕" };
   const rs = (n) => "₹" + Math.round(n);
   const costTxt = (c) => (c[1] === 0 ? LX().free : c[0] === c[1] ? "~" + rs(c[0]) : "~" + rs(c[0]) + "–" + rs(c[1]).slice(1));
   const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(Math.floor(m % 60)).padStart(2, "0");
   function optsHtml() {
     const t = LX(), nowOn = state.when == null;
     const when = `<div class="when"><span aria-hidden="true">🕒</span><button type="button" class="wb" data-w="now" aria-pressed="${nowOn}">${esc(t.now)} · ${S.fmt(S.now().min)}</button><label>${esc(t.leaveAt)} <input type="time" id="whenIn" value="${hhmm(startMin())}"></label></div>`;
-    const tabs = ["transit", "walk", "cycle", "auto", "cab", "bike", "car"].map((k) => {
-      let sub = "";
-      if (k === "transit") { const r = state.results.find((x) => x.sim && x.sim.ok); sub = r ? mm(r.sim.total) + " " + t.min : "—"; }
-      else { const mi = roadCache[rKey(PROF[k])] ? modeInfo(k) : null; sub = mi ? mm(mi.min) + " " + t.min : "…"; }
-      return `<button type="button" class="tab" data-tab="${k}" aria-pressed="${state.tab === k}"><span class="ti">${tabIcon[k]}</span><b>${esc(t["t" + k[0].toUpperCase() + k.slice(1)])}</b><small>${esc(sub)}</small></button>`;
-    }).join("");
+    const MODES = ["walk", "cycle", "auto", "cab"];
+    const tile = (k) => {
+      const mi = roadCache[rKey(PROF[k])] ? modeInfo(k) : null, nmk = t["t" + k[0].toUpperCase() + k.slice(1)];
+      const cost = mi ? (mi.cost[0] === mi.cost[1] ? (mi.cost[0] ? rs(mi.cost[0]) : t.free) : "~" + rs(mi.cost[0])) : "";
+      return `<button type="button" class="mt" data-tab="${k}" aria-pressed="${state.tab === k}"><span class="mti">${tabIcon[k]}</span><span class="mtn">${esc(nmk)}</span><span class="mtm">${mi ? mm(mi.min) : "…"}<small> ${esc(t.min)}</small></span><span class="mtc">${esc(cost)}</span></button>`;
+    };
+    const tabs = state.tab === "transit"
+      ? `<div class="mgrid">${MODES.map(tile).join("")}</div>`
+      : `<button type="button" class="back" data-tab="transit">← ${esc(t.tTransit)}</button>`;
     const sorts = state.tab === "transit" && state.results.length > 1 ? `<div class="sorts" role="group">${[["fastest", "sFastest"], ["cheapest", "sCheapest"], ["fewest", "sFewest"], ["least", "sLeast"]].map(([k, l]) => `<button type="button" data-sort="${k}" aria-pressed="${state.sort === k}">${esc(t[l])}</button>`).join("")}</div>` : "";
-    return when + `<div class="tabs" role="tablist">${tabs}</div>` + sorts;
+    return when + tabs + sorts;
   }
   function bindOpts(el) {
     const wb = el.querySelector(".wb"); if (wb) wb.onclick = () => { state.when = null; prepare(); renderContent(); draw(); };
     const wi = el.querySelector("#whenIn"); if (wi) wi.onchange = () => { const m = /^(\d\d):(\d\d)$/.exec(wi.value); if (m) { state.when = +m[1] * 60 + +m[2]; prepare(); renderContent(); draw(); } };
-    el.querySelectorAll(".tab").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
+    el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
     el.querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { state.sort = b.dataset.sort; prepare(); fitRoute(); state.anim = true; renderContent(); draw(); }));
   }
   function modeCard(tab) {
     const t = LX(), mi = modeInfo(tab);
     if (!mi) return `<p class="hint">${esc(t.loadingRoad)}</p>`;
-    const st = startMin(), gm = { walk: "walking", cycle: "bicycling", bike: "two-wheeler", auto: "driving", cab: "driving", car: "driving" }[tab];
+    const st = startMin(), gm = { walk: "walking", cycle: "bicycling", auto: "driving", cab: "driving" }[tab];
     return `<div class="card" aria-pressed="true"><div class="ctop"><span class="mins">${mm(mi.min)}<small>${esc(t.min)}</small></span><span class="tag">${tabIcon[tab]} ${esc(t["t" + tab[0].toUpperCase() + tab.slice(1)])}</span></div>
       <div class="times"><b>${S.fmt(st)}</b> → <b>${S.fmt(st + mi.min)}</b></div>
       <div class="meta"><span>${esc(fmtDist(mi.km))}</span><span>· ${esc(costTxt(mi.cost))}</span></div>
@@ -496,7 +505,7 @@
     if (!anyOk) { const e = (state.results.find((r) => r.sim.ended) || {}).sim; if (e && e.ended) banner = `<div class="banner">${e.ended.kind === "gap" ? esc(t.noTrainSoon) + ". " + esc(t.nextTrainFrom) + " " + esc(nm(stopById[e.ended.stop])) + ": " + S.fmt(e.ended.next) + "." : esc(t.metroDown) + (e.ended.first != null ? " " + esc(t.firstTom) + ": " + S.fmt(e.ended.first) + "." : "")}</div>`; }
     const fastest = state.results.reduce((m, r) => (r.sim.ok && (m == null || r.arrKey < m) ? r.arrKey : m), null);
     const cheapest = state.results.reduce((m, r) => (r.sim.ok && (m == null || r.fare.total < m) ? r.fare.total : m), null);
-    el.innerHTML = head + banner + state.results.map((r, i) => {
+    el.innerHTML = head + banner + `<div class="h2">${esc(t.suggested || "Suggested")}</div>` + state.results.map((r, i) => {
       const sel = i === state.sel, sim = r.sim, ok = sim.ok;
       const bar = ok ? r.legs.map((l, k) => {
         const sl = sim.legs[k];
@@ -517,7 +526,7 @@
           }
           if (l.type === "drive") {
             const dest = l.toStop ? nm(stopById[l.toStop]) : nm(state.to), from = l.fromStop ? nm(stopById[l.fromStop]) : "";
-            return `<li class="step walk"><span class="ic">${vehIc[l.veh]}</span><div><div class="st">${esc(vehName(l.veh))} ${mm(l.min)} ${esc(t.min)}${sl ? ` <span class="tm">${S.fmt(sl.start)}–${S.fmt(sl.end)}</span>` : ""}</div><div class="ss">${esc(from ? from + " → " + dest : t.toStop + " " + dest)} · ${esc(fmtDist(l.km))}${l.veh === "bike" && l.toStop ? " · " + esc(t.parkNote) : ""}</div></div></li>`;
+            return `<li class="step walk"><span class="ic">${vehIc[l.veh]}</span><div><div class="st">${esc(vehName(l.veh))} ${mm(l.min)} ${esc(t.min)}${sl ? ` <span class="tm">${S.fmt(sl.start)}–${S.fmt(sl.end)}</span>` : ""}</div><div class="ss">${esc(from ? from + " → " + dest : t.toStop + " " + dest)} · ${esc(fmtDist(l.km))}${""}</div></div></li>`;
           }
           const rt = routeById[l.route], n = l.stops.length - 1, key = r.sig + l.route + l.from;
           const mid = l.stops.map((id) => `<li>${esc(nm(stopById[id]))}</li>`).join("");
@@ -532,7 +541,7 @@
       const warn = !ok ? (sim.ended.kind === "gap"
         ? `<div class="warn">⚠ ${esc(t.noTrainSoon)}. ${esc(t.nextTrainFrom)} ${esc(nm(stopById[sim.ended.stop]))}: <b>${S.fmt(sim.ended.next)}</b> (${esc(t.inMin)} ${mm(sim.ended.wait)} ${esc(t.min)}).</div>`
         : `<div class="warn">⚠ ${esc(t.noSvc)}. ${sim.ended.last != null ? esc(t.lastFrom) + " " + esc(nm(stopById[sim.ended.stop])) + ": " + S.fmt(sim.ended.last) + ". " : ""}${sim.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(sim.ended.first) + "." : ""}</div>`) : "";
-      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins">${ok ? mm(sim.total) : "—"}<small>${ok ? esc(t.min) : ""}</small></span>${ok ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}<div class="jbar">${bar}</div>${steps}</div>`;
+      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins"${ok ? "" : ' style="opacity:.55"'}>${ok ? mm(sim.total) : "~" + mm(r.totalMin)}<small>${esc(t.min)}</small></span>${ok ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}<div class="jbar">${bar}</div>${steps}</div>`;
     }).join("");
     bindOpts(el);
     el.querySelectorAll(".card").forEach((c) => {

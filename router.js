@@ -4,7 +4,7 @@
   const CFG = {
     walkKmh: 4.5, walkDetour: 1.3,
     maxAccessKm: 2.2,
-    veh: { auto: { kmh: 24, detour: 1.35, pick: 4 }, cab: { kmh: 26, detour: 1.35, pick: 6 }, bike: { kmh: 28, detour: 1.3, pick: 3 } },
+    veh: { auto: { kmh: 24, detour: 1.35, pick: 4 }, cab: { kmh: 26, detour: 1.35, pick: 6 } },
     maxVehKm: 20, minVehKm: 0.8,      // max walk from/to a stop
     maxXferKm: 0.45,       // max walk between different stops (interchange)
     speed: { metro: 38, brts: 20 }, // km/h average incl. dwell

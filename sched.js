@@ -117,7 +117,7 @@
   function fare(legs) {
     let st = 0, brts = 0, any = false, drive = 0;
     legs.forEach((l) => {
-      if (l.type === "drive") { const k = l.km || 0; drive += l.veh === "auto" ? 25 + 20 * Math.max(0, k - 1.2) : l.veh === "cab" ? 50 + 13 * k : 2.5 * k; return; }
+      if (l.type === "drive") { const k = l.km || 0; drive += l.veh === "auto" ? 25 + 20 * Math.max(0, k - 1.2) : 50 + 13 * k; return; }
       if (l.type !== "ride") return; any = true;
       if (routeById[l.route].mode === "metro") st += l.stops.length - 1;
       else { let k = 0; for (let i = 1; i < l.stops.length; i++) k += R.km(stopById[l.stops[i - 1]], stopById[l.stops[i]]); brts += Math.min(25, Math.max(5, Math.round(k * 1.2 * 1.3))); }

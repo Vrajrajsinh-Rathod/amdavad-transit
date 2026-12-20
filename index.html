@@ -195,9 +195,9 @@ button{font:inherit;color:inherit}
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="data.js?v=10"></script>
-<script src="router.js?v=10"></script>
-<script src="sched.js?v=10"></script>
-<script src="app.js?v=11"></script>
+<script src="router.js?v=13"></script>
+<script src="sched.js?v=13"></script>
+<script src="app.js?v=13"></script>
 <style>
 #map{z-index:0;touch-action:auto;cursor:auto;font-family:inherit}
 .dot.me{background:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}.dot.addr{background:var(--muted);border-radius:3px}
@@ -332,6 +332,19 @@ body{background:var(--bg);color:var(--text);font-weight:500}
 .trip:hover,.lcard:hover,.place:hover{border-color:var(--accent)!important}
 .grab i{background:rgba(255,243,214,.75)!important}
 .grab{background:#7B1E2B!important}
+/* Citymapper-style mode grid */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.mt{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i n" "i m" "i c";column-gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:10px 12px;cursor:pointer;color:var(--text);font:inherit}
+.mt:active{border-color:var(--accent);background:color-mix(in srgb,var(--gold) 14%,var(--panel))}
+.mti{grid-area:i;font-size:26px}.mtn{grid-area:n;font-weight:800;font-size:13px;color:var(--muted)}
+.mtm{grid-area:m;font-weight:800;font-size:20px;line-height:1.1}.mtm small{font-size:12px;font-weight:600;color:var(--muted)}
+.mtc{grid-area:c;font-size:13px;font-weight:700;color:var(--accent2)}
+.back{border:1.5px solid var(--line);background:var(--chip);border-radius:999px;padding:8px 14px;font-weight:800;color:var(--accent2);cursor:pointer;margin:10px 0 2px;font:inherit}
+/* quick answer (unused) */
+.quick{display:grid;gap:8px;margin:10px 0 4px}
+.qk{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--gold) 14%,var(--panel));border-radius:14px;padding:9px 12px;cursor:pointer;color:var(--text);font:inherit}
+.ql{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent2)}
+.qv{font-weight:700;font-size:15px}
 /* map controls */
 .zoom button{background:var(--panel)!important;color:var(--accent2);border:1.5px solid var(--line)!important;font-weight:800}
 .chips button{border:1.5px solid var(--line)!important;font-weight:700}
