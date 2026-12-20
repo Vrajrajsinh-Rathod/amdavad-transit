@@ -700,7 +700,7 @@
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; renderInstall(); });
   window.addEventListener("appinstalled", () => { deferredInstall = null; renderInstall(); });
   $("install") && ($("install").onclick = async () => { if (deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; renderInstall(); } else toast(LX().installIos); });
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").then((reg) => { try { reg.update(); } catch (e) {} }).catch(() => {});
 
   /* ---------- boot / hot-reload state ---------- */
   function save() { try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ lang: state.lang, from: state.from, to: state.to })); } catch (e) {} }
