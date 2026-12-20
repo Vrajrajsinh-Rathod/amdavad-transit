@@ -26,7 +26,7 @@
       ownBike: "Your own two-wheeler: fuel only", ownCar: "Your own car: fuel only, parking not included", autoN: "Metered auto at the government rate. Real autos and app rides often charge more.",
       cabN: "Rough cab estimate. Real app prices vary with demand.", walkN: "Follows the road network.", cycleN: "Follows cycling-friendly roads.", loadingRoad: "Getting the road route…",
       roadFail: "Road routing is unavailable, so this is a straight-line estimate.", fareNote: "Metro fare by number of stations (token). BRTS fare is a rough estimate.", sched: "Timetable: GMRC (effective 18 May 2026). Blue and Red are generated from published frequencies. BRTS has no timetable here.",
- gmaps: "Compare in Google Maps ↗", myLoc: "My location", addr: "Address", locating: "Finding your location…", locDenied: "Couldn't get your location. Allow location for this site, or tap the map instead.", farAway: "You seem to be outside Ahmedabad, so routes may be walk-only.", searching: "Searching places…", about: "Pilot data and assumptions", est: "Times are estimates, not live.", already: "These points are almost the same place.", km: "km", m: "m" },
+ gmaps: "Compare in Google Maps ↗", myLoc: "My location", addr: "Address", locating: "Finding your location…", locDenied: "Couldn't get your location. Allow location for this site, or tap the map instead.", regionTitle: "Not available in your region", regionBody: "Amdavad Transit works only in Ahmedabad and Gandhinagar, Gujarat. The place you chose is outside this area.", regionOk: "Show Ahmedabad", farAway: "You seem to be outside Ahmedabad, so routes may be walk-only.", searching: "Searching places…", about: "Pilot data and assumptions", est: "Times are estimates, not live.", already: "These points are almost the same place.", km: "km", m: "m" },
     gu: { title: "અમદાવાદ ટ્રાન્ઝિટ", sub: "નમસ્તે! મેટ્રો + BRTS", from: "ક્યાંથી", to: "ક્યાં સુધી", swap: "અદલાબદલી",
       whereTo: "ક્યાં જવું છે?", welcomeS: "શરૂઆત અને ગંતવ્ય પસંદ કરો અને મેટ્રો/BRTS મુસાફરી સરખાવો.",
       tryTrip: "આ મુસાફરી અજમાવો", popular: "જાણીતા સ્થળો", linesH: "મેટ્રો લાઇન", stationsN: "સ્ટેશન",
@@ -35,7 +35,7 @@
       fastest: "સૌથી ઝડપી", fewer: "ઓછા બદલાવ", lesswalk: "ઓછું ચાલવું", metro: "માત્ર મેટ્રો", walkonly: "માત્ર ચાલવું",
       setFrom: "અહીંથી", setTo: "અહીં સુધી", pin: "પસંદ કરેલ સ્થળ", board: "ચડો:", getOff: "ઉતરો:", arrive: "પહોંચો:", startAt: "શરૂ:", showStops: "સ્ટોપ બતાવો",
       kMetro: "મેટ્રો", kBrts: "BRTS", kPlace: "સ્થળ", blue: "બ્લુ", red: "રેડ", yellow: "યલો", violet: "વાયોલેટ", brtsChip: "BRTS",
-      badge: "આકૃતિ નકશો · માપ મુજબ નથી", gmaps: "Google Maps માં સરખાવો ↗", myLoc: "મારું સ્થાન", addr: "સરનામું", locating: "તમારું સ્થાન શોધી રહ્યા છીએ…", locDenied: "સ્થાન મળ્યું નથી. આ સાઇટ માટે લોકેશન મંજૂર કરો અથવા નકશા પર ટૅપ કરો.", farAway: "તમે અમદાવાદની બહાર લાગો છો, તેથી માત્ર ચાલવાનો રસ્તો મળી શકે.", searching: "સ્થળ શોધી રહ્યા છીએ…", about: "પાયલોટ ડેટા અને ધારણાઓ", est: "સમય અંદાજિત છે, લાઇવ નથી.", already: "આ બંને સ્થળ લગભગ એક જ છે.", km: "કિમી", m: "મી" },
+      badge: "આકૃતિ નકશો · માપ મુજબ નથી", gmaps: "Google Maps માં સરખાવો ↗", myLoc: "મારું સ્થાન", addr: "સરનામું", locating: "તમારું સ્થાન શોધી રહ્યા છીએ…", locDenied: "સ્થાન મળ્યું નથી. આ સાઇટ માટે લોકેશન મંજૂર કરો અથવા નકશા પર ટૅપ કરો.", regionTitle: "તમારા વિસ્તારમાં ઉપલબ્ધ નથી", regionBody: "અમદાવાદ ટ્રાન્ઝિટ માત્ર અમદાવાદ અને ગાંધીનગર, ગુજરાતમાં કામ કરે છે. તમે પસંદ કરેલું સ્થળ આ વિસ્તારની બહાર છે.", regionOk: "અમદાવાદ બતાવો", farAway: "તમે અમદાવાદની બહાર લાગો છો, તેથી માત્ર ચાલવાનો રસ્તો મળી શકે.", searching: "સ્થળ શોધી રહ્યા છીએ…", about: "પાયલોટ ડેટા અને ધારણાઓ", est: "સમય અંદાજિત છે, લાઇવ નથી.", already: "આ બંને સ્થળ લગભગ એક જ છે.", km: "કિમી", m: "મી" },
     hi: { title: "अमदावाद ट्रांज़िट", sub: "नमस्ते! मेट्रो + BRTS", from: "कहाँ से", to: "कहाँ तक", swap: "अदला-बदली",
       whereTo: "कहाँ जाना है?", welcomeS: "शुरुआत और गंतव्य चुनें और मेट्रो/BRTS यात्राएँ देखें।",
       tryTrip: "यह यात्रा आज़माएँ", popular: "लोकप्रिय जगहें", linesH: "मेट्रो लाइनें", stationsN: "स्टेशन",
@@ -44,7 +44,7 @@
       fastest: "सबसे तेज़", fewer: "कम बदलाव", lesswalk: "कम पैदल", metro: "सिर्फ़ मेट्रो", walkonly: "सिर्फ़ पैदल",
       setFrom: "यहाँ से", setTo: "यहाँ तक", pin: "चुनी हुई जगह", board: "चढ़ें:", getOff: "उतरें:", arrive: "पहुँचें:", startAt: "शुरू:", showStops: "स्टॉप दिखाएँ",
       kMetro: "मेट्रो", kBrts: "BRTS", kPlace: "जगह", blue: "ब्लू", red: "रेड", yellow: "येलो", violet: "वायलेट", brtsChip: "BRTS",
-      badge: "चित्रित नक़्शा · पैमाने पर नहीं", gmaps: "Google Maps में तुलना करें ↗", myLoc: "मेरी लोकेशन", addr: "पता", locating: "आपकी लोकेशन खोज रहे हैं…", locDenied: "लोकेशन नहीं मिली। इस साइट के लिए लोकेशन की अनुमति दें या नक़्शे पर टैप करें।", farAway: "आप अमदावाद के बाहर लग रहे हैं, इसलिए सिर्फ़ पैदल रास्ता मिल सकता है।", searching: "जगह खोज रहे हैं…", about: "पायलट डेटा और मान्यताएँ", est: "समय अनुमानित है, लाइव नहीं।", already: "ये दोनों जगहें लगभग एक ही हैं।", km: "किमी", m: "मी" }
+      badge: "चित्रित नक़्शा · पैमाने पर नहीं", gmaps: "Google Maps में तुलना करें ↗", myLoc: "मेरी लोकेशन", addr: "पता", locating: "आपकी लोकेशन खोज रहे हैं…", locDenied: "लोकेशन नहीं मिली। इस साइट के लिए लोकेशन की अनुमति दें या नक़्शे पर टैप करें।", regionTitle: "आपके क्षेत्र में उपलब्ध नहीं", regionBody: "अमदावाद ट्रांज़िट सिर्फ़ अमदावाद और गांधीनगर, गुजरात में काम करता है। आपने जो जगह चुनी है वह इस क्षेत्र के बाहर है।", regionOk: "अमदावाद दिखाएँ", farAway: "आप अमदावाद के बाहर लग रहे हैं, इसलिए सिर्फ़ पैदल रास्ता मिल सकता है।", searching: "जगह खोज रहे हैं…", about: "पायलट डेटा और मान्यताएँ", est: "समय अनुमानित है, लाइव नहीं।", already: "ये दोनों जगहें लगभग एक ही हैं।", km: "किमी", m: "मी" }
   };
   const LINE_NAMES = { blue: "Metro Blue Line", red: "Metro Red Line", yellow: "Metro Yellow Line", violet: "Metro Violet Line" };
   const ABOUT = [
@@ -269,17 +269,27 @@
   /* ---------- toast + my location ---------- */
   let toastTimer = 0;
   function toast(msg) { const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 4200); }
+  // service area: Ahmedabad + Gandhinagar + GIFT City
+  const inArea = (p) => p && p.lat > 22.80 && p.lat < 23.40 && p.lon > 72.30 && p.lon < 72.90;
+  function showRegion() {
+    const t = LX(), el = $("region"); if (!el) { toast(t.regionTitle); return; }
+    el.querySelector("h2").textContent = t.regionTitle; el.querySelector("p").textContent = t.regionBody; el.querySelector("button").textContent = t.regionOk;
+    el.hidden = false; $("toast").hidden = true;
+  }
+  function closeRegion() { const el = $("region"); if (el) el.hidden = true; try { map.setView([23.03, 72.58], 12, { animate: false }); } catch (e) {} }
   function locate() {
     if (!navigator.geolocation) { toast(LX().locDenied); return; }
     toast(LX().locating);
     navigator.geolocation.getCurrentPosition((p) => {
       const lat = p.coords.latitude, lon = p.coords.longitude;
+      if (!inArea({ lat, lon })) { state.me = null; showRegion(); return; }     // outside Ahmedabad: do not use it
       state.me = { lat, lon, accuracy: p.coords.accuracy };
       setPoint("from", { name: LX().myLoc, gu: T.gu.myLoc, lat, lon, me: true });
-      if (!(lat > 22.85 && lat < 23.35 && lon > 72.3 && lon < 72.85)) toast(LX().farAway); else $("toast").hidden = true;
+      $("toast").hidden = true;
     }, () => toast(LX().locDenied), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
   }
   $("loc").onclick = locate;
+  if ($("regionOk")) $("regionOk").onclick = closeRegion;
 
   /* ---------- search UI ---------- */
   const inputs = { from: $("inFrom"), to: $("inTo") }, sugs = { from: $("sugFrom"), to: $("sugTo") };
@@ -354,7 +364,7 @@
   $("clrFrom").onclick = () => { setPoint("from", null); inputs.from.focus(); };
   $("clrTo").onclick = () => { setPoint("to", null); inputs.to.focus(); };
   $("swap").onclick = () => { const a = state.from; state.from = state.to; state.to = a; syncInputs(); replan(true); };
-  function setPoint(k, pt) { state[k] = pt; state.focus = null; renderChips(); syncInputs(); replan(true); }
+  function setPoint(k, pt) { if (!inArea(pt)) { showRegion(); return; } state[k] = pt; state.focus = null; renderChips(); syncInputs(); replan(true); }
   function syncInputs() {
     inputs.from.value = state.from ? nm(state.from) : ""; inputs.to.value = state.to ? nm(state.to) : "";
     $("clrFrom").hidden = !state.from; $("clrTo").hidden = !state.to;
