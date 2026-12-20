@@ -182,8 +182,7 @@
       });
       if (best && !seen.has(best.sig)) { seen.add(best.sig); best.access = veh; best.key = "fastest"; out.push(best); }
     });
-    const hasTransit = out.some((r) => r.legs.some((l) => l.type === "ride"));
-    return out.filter((r) => !(hasTransit && r.sig === "w" && r.totalMin > 30)).sort((a, b) => a.totalMin - b.totalMin).slice(0, 6);
+    return out.sort((a, b) => a.totalMin - b.totalMin).slice(0, 6);
   }
 
   const api = { plan, planAll, plan1, VARIANTS, km, CFG, walkMin };

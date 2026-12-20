@@ -21,7 +21,7 @@
       leave: "Leave", now: "Now", leaveAt: "Leave at", arriveAt: "Arrive", trainAt: "Train", nextTrains: "Next trains", towards: "towards", noMore: "no more today",
       sFastest: "Fastest", sCheapest: "Cheapest", sFewest: "Fewest changes", sLeast: "Least walking", free: "Free", approx: "approx.",
       parkNote: "Park at the station (parking not included)", whyNote: "", driveNote: "Auto, cab and bike costs are estimates and include the first or last stretch to or from the station. Real fares and surge can differ.",
-      suggested: "Suggested", tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
+      suggested: "Suggested", tsLeaveNow: "Leave: Now", tsArriveBy: "Arrive by", tsArrive: "Arrive", tsLeaveNowBtn: "Leave now", tsSet: "Set time", tsTomMorning: "Tomorrow 7:00", tsTom9: "Tomorrow 9:00", noTransitHelp: "Metro and BRTS don\u2019t help much for this trip. Use the options above (walk, cycle, auto or cab).", tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
       noSvc: "No service for this trip right now", lastFrom: "Last train from", firstTom: "First train tomorrow", metroDown: "No transit service is running at this time.",
       ownBike: "Your own two-wheeler: fuel only", ownCar: "Your own car: fuel only, parking not included", autoN: "Metered auto at the government rate. Real autos and app rides often charge more.",
       cabN: "Rough cab estimate. Real app prices vary with demand.", walkN: "Follows the road network.", cycleN: "Follows cycling-friendly roads.", loadingRoad: "Getting the road route…",
@@ -58,7 +58,7 @@
   /* ---------- state ---------- */
   const loadSaved = () => { try { return JSON.parse(localStorage.getItem("amd-saved") || "[]").filter((x) => x && x.name && isFinite(x.lat) && isFinite(x.lon)); } catch (e) { return []; } };
   const persistSaved = () => { try { localStorage.setItem("amd-saved", JSON.stringify(state.saved)); } catch (e) {} };
-  const state = { saved: loadSaved(), when: null, tab: "transit", sort: "fastest", roadSel: null, me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
+  const state = { saved: loadSaved(), when: null, whenDay: 0, arriveBy: null, tab: "transit", sort: "fastest", roadSel: null, me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
   const LXc = {}; const LX = () => LXc[state.lang] || (LXc[state.lang] = Object.assign({}, T.en, T[state.lang]));
   const nm = (o) => (state.lang === "gu" && o.gu ? o.gu : o.name);
   const rname = (r) => (state.lang === "gu" && r.gu ? r.gu : r.name);
@@ -361,18 +361,41 @@
   }
 
   /* ---------- views ---------- */
+  /* ----- time & date (Ahmedabad time, IST) ----- */
+  const istNow = () => new Date(Date.now() + 19800000);
+  function dateOpts() {
+    const b = istNow(), out = [];
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate() + i));
+      out.push({ i, dow: d.getUTCDay(), label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) });
+    }
+    return out;
+  }
+  const isNowMode = () => state.when == null && state.arriveBy == null && !state.whenDay;
   const startMin = () => (state.when != null ? state.when : S.now().min);
-  const curDay = () => S.dayType(S.now().dow);
+  const curDay = () => S.dayType(state.whenDay ? dateOpts()[state.whenDay].dow : istNow().getUTCDay());
   const cmpBy = { fastest: (a, b) => a.arrKey - b.arrKey, cheapest: (a, b) => a.fare.total - b.fare.total || a.arrKey - b.arrKey,
     fewest: (a, b) => a.changes - b.changes || a.arrKey - b.arrKey, least: (a, b) => a.walkKm - b.walkKm || a.arrKey - b.arrKey };
+  function whenLabel() {
+    const t = LX();
+    if (isNowMode()) return t.tsLeaveNow;
+    const day = dateOpts()[state.whenDay || 0].label;
+    return state.arriveBy != null ? t.tsArriveBy + " " + day + " " + S.fmt(state.arriveBy) : t.leave + ": " + day + " " + S.fmt(startMin());
+  }
   function prepare() {
-    const st = startMin(), day = curDay();
+    const day = curDay();
     const dk = state.from && state.to ? R.km(state.from, state.to) : 0;
-    state.results.forEach((r) => {
+    const run = (st) => state.results.forEach((r) => {
       r.sim = S.simulate(r, st, day); r.fare = S.fare(r.legs);
       r.walkKm = r.legs.filter((l) => l.type === "walk").reduce((a, l) => a + (l.km || 0), 0);
       r.arrKey = r.sim.ok ? r.sim.arr : 1e9 + r.totalMin;
     });
+    if (state.arriveBy != null) {            // "arrive by": find the latest departure that still gets there in time
+      let found = false, t = state.arriveBy - 5;
+      for (; t >= Math.max(0, state.arriveBy - 360); t -= 5) { run(t); if (state.results.some((r) => r.sim.ok && r.sim.arr <= state.arriveBy)) { found = true; break; } }
+      if (!found) { t = Math.max(0, state.arriveBy - 60); run(t); }
+      state.when = t;
+    } else run(startMin());
     // "Auto/cab to the station + train" only makes sense if it beats doing the whole trip by that vehicle
     state.results = state.results.filter((r) => {
       if (!r.access) return true;
@@ -380,9 +403,46 @@
       const dfare = r.access === "auto" ? 25 + 20 * Math.max(0, k - 1.2) : 50 + 13 * k;
       return r.totalMin <= direct * 0.85 - 2 || (r.fare.total <= dfare - 30 && r.totalMin <= direct * 1.8 + 5);
     });
+    // a long walk-only route is pointless when a train/bus option exists
+    if (state.results.some((r) => r.legs.some((l) => l.type === "ride"))) state.results = state.results.filter((r) => !(r.sig === "w" && r.totalMin > 30));
     state.results.sort((a, b) => (a.sim.ok === b.sim.ok ? cmpBy[state.sort](a, b) : a.sim.ok ? -1 : 1));
     state.sel = 0;
   }
+  /* ----- Citymapper-style "Leave / Arrive" time sheet ----- */
+  function applyTime(o) {
+    if (o.now) { state.when = null; state.arriveBy = null; state.whenDay = 0; }
+    else { state.whenDay = o.day || 0; state.arriveBy = o.arrive ? o.min : null; state.when = o.min; }
+    if (state.results.length) prepare(); closeTimeSheet(); renderContent(); draw();
+  }
+  let tsMode = "leave";
+  function closeTimeSheet() { const s = $("tsheet"); if (s) s.hidden = true; }
+  function openTimeSheet() {
+    const s = $("tsheet"), t = LX(); if (!s) return;
+    const nowMin = S.now().min, cur = state.when != null ? state.when : Math.ceil(nowMin / 5) * 5;
+    tsMode = state.arriveBy != null ? "arrive" : "leave";
+    $("tDay").innerHTML = dateOpts().map((d) => `<option value="${d.i}">${esc(d.label)}</option>`).join("");
+    $("tHr").innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}</option>`).join("");
+    $("tMin").innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i * 5}">${String(i * 5).padStart(2, "0")}</option>`).join("");
+    const base = state.arriveBy != null ? state.arriveBy : cur;
+    $("tDay").value = String(state.whenDay || 0); $("tHr").value = String(Math.floor(base / 60) % 24); $("tMin").value = String(Math.round((base % 60) / 5) * 5 % 60);
+    s.querySelectorAll(".seg button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.m === tsMode)); b.textContent = b.dataset.m === "leave" ? t.leave : t.tsArrive; });
+    const quick = [[30, "in 30 min"], [60, "in 60 min"], [90, "in 90 min"]].map(([n, l]) => `<button type="button" data-in="${n}">${esc(l)}</button>`).join("")
+      + `<button type="button" data-tm="420">${esc(t.tsTomMorning)}</button><button type="button" data-tm="540">${esc(t.tsTom9)}</button>`;
+    s.querySelector(".tquick").innerHTML = quick;
+    s.querySelector(".tquick").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+      if (b.dataset.in) { let m = Math.ceil(nowMin) + +b.dataset.in, d = 0; if (m >= 1440) { m -= 1440; d = 1; } applyTime({ day: d, min: m }); }
+      else applyTime({ day: 1, min: +b.dataset.tm });
+    }));
+    $("tSet").textContent = t.tsSet; $("tNow").textContent = t.tsLeaveNowBtn;
+    s.hidden = false;
+  }
+  (function bindTimeSheet() {
+    const s = $("tsheet"); if (!s) return;
+    s.addEventListener("click", (e) => { if (e.target === s) closeTimeSheet(); });
+    s.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { tsMode = b.dataset.m; s.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+    $("tSet").onclick = () => applyTime({ day: +$("tDay").value, min: +$("tHr").value * 60 + +$("tMin").value, arrive: tsMode === "arrive" });
+    $("tNow").onclick = () => applyTime({ now: true });
+  })();
   /* road routes (OSM routing) for walk / cycle / auto / cab / bike / car */
   const roadCache = {}, roadBusy = {};
   const PROF = { walk: "foot", cycle: "bike", auto: "car", cab: "car" };
@@ -458,7 +518,7 @@
   const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(Math.floor(m % 60)).padStart(2, "0");
   function optsHtml() {
     const t = LX(), nowOn = state.when == null;
-    const when = `<div class="when"><span aria-hidden="true">🕒</span><button type="button" class="wb" data-w="now" aria-pressed="${nowOn}">${esc(t.now)} · ${S.fmt(S.now().min)}</button><label>${esc(t.leaveAt)} <input type="time" id="whenIn" value="${hhmm(startMin())}"></label></div>`;
+    const when = `<div class="when"><button type="button" class="wbtn" id="whenBtn" aria-pressed="${!nowOn}">🕒 ${esc(whenLabel())} <span aria-hidden="true">▾</span></button>${nowOn ? `<span class="wnow">${S.fmt(S.now().min)} Ahmedabad</span>` : `<button type="button" class="wb" data-w="now">${esc(t.tsLeaveNowBtn)}</button>`}</div>`;
     const MODES = ["walk", "cycle", "auto", "cab"];
     const tile = (k) => {
       const mi = roadCache[rKey(PROF[k])] ? modeInfo(k) : null, nmk = t["t" + k[0].toUpperCase() + k.slice(1)];
@@ -472,8 +532,8 @@
     return when + tabs + sorts;
   }
   function bindOpts(el) {
-    const wb = el.querySelector(".wb"); if (wb) wb.onclick = () => { state.when = null; prepare(); renderContent(); draw(); };
-    const wi = el.querySelector("#whenIn"); if (wi) wi.onchange = () => { const m = /^(\d\d):(\d\d)$/.exec(wi.value); if (m) { state.when = +m[1] * 60 + +m[2]; prepare(); renderContent(); draw(); } };
+    const wb = el.querySelector(".wb"); if (wb) wb.onclick = () => applyTime({ now: true });
+    const wbtn = el.querySelector("#whenBtn"); if (wbtn) wbtn.onclick = openTimeSheet;
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
     el.querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { state.sort = b.dataset.sort; prepare(); fitRoute(); state.anim = true; renderContent(); draw(); }));
   }
@@ -499,7 +559,7 @@
     if (R.km(state.from, state.to) < 0.05) { el.innerHTML = `<p class="hint">${esc(t.already)}</p>`; return; }
     const head = optsHtml();
     if (state.tab !== "transit") { el.innerHTML = head + modeCard(state.tab); bindOpts(el); return; }
-    if (!state.results.length) { el.innerHTML = head + `<p class="hint">${esc(t.noroute)}</p>`; bindOpts(el); return; }
+    if (!state.results.length) { el.innerHTML = head + `<p class="hint">${esc(t.noTransitHelp)}</p>`; bindOpts(el); return; }
     const anyOk = state.results.some((r) => r.sim.ok && r.legs.some((l) => l.type === "ride"));
     let banner = "";
     if (!anyOk) { const e = (state.results.find((r) => r.sim.ended) || {}).sim; if (e && e.ended) banner = `<div class="banner">${e.ended.kind === "gap" ? esc(t.noTrainSoon) + ". " + esc(t.nextTrainFrom) + " " + esc(nm(stopById[e.ended.stop])) + ": " + S.fmt(e.ended.next) + "." : esc(t.metroDown) + (e.ended.first != null ? " " + esc(t.firstTom) + ": " + S.fmt(e.ended.first) + "." : "")}</div>`; }
@@ -635,7 +695,7 @@
     [60, 400, 1200].forEach((ms) => setTimeout(refit, ms)); setTimeout(() => { settled = true; }, 1500);
     window.addEventListener("load", refit);
     if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize(); }).observe($("map"));
-    setInterval(() => { if (state.when == null && state.results.length && !document.hidden) { const y = document.querySelector(".panel").scrollTop; prepare(); renderContent(); try { document.querySelector(".panel").scrollTop = y; } catch (e) {} } }, 60000);
+    setInterval(() => { if (isNowMode() && state.results.length && !document.hidden) { const y = document.querySelector(".panel").scrollTop; prepare(); renderContent(); try { document.querySelector(".panel").scrollTop = y; } catch (e) {} } }, 60000);
     save();
   }
   const hot = window.claude && window.claude.hot;
