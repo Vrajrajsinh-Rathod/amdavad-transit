@@ -4,7 +4,7 @@
    - "Metro Train Timetable w.e.f. 18.05.2026" PDF: trip-by-trip times for Yellow (Koteshwar Road - Mahatma Mandir)
      and Violet (GNLU - GIFT City). Only timing points are published; other stations are interpolated by distance.
    Blue and Red trips are GENERATED from the published frequencies (not a trip-by-trip list).
-   BRTS has no published timetable here: it is treated as an average wait. */
+   BRTS has no trip-by-trip timetable here: it runs about 06:00-23:00 (reported by CEPT/AMC material, older sources), with an average wait that depends on the time of day. Outside those hours it is treated as not running. */
 (function (root) {
   // ---- Yellow/Violet trips from the official PDF (42 runs each way). "-" = not a stop for that run.
   // up (toward Mahatma Mandir / GIFT): MOT KOT GNLU INFO SACH MM GIFT
@@ -127,6 +127,15 @@
     return { total: metro + brts + drive, metro, brts, drive, stations: st, any };
   }
 
+  // ---- BRTS service hours (estimates: ~06:00 first bus, last boarding ~22:45). Average wait = half the headway.
+  const BUS_FIRST = 360, BUS_LAST = 1365;
+  function busService(t, day) {
+    if (t > BUS_LAST) return { closed: true };
+    const peak = (t >= 480 && t < 660) || (t >= 1050 && t < 1230);        // 08-11, 17:30-20:30
+    const head = t < 420 || t >= 1290 ? 15 : peak ? 5 : day === "sun" ? 12 : 9;
+    return { closed: false, wait: head / 2 };
+  }
+
   // ---- put real clock times on a planned journey
   const BOARD_BUFFER = 2; // minutes to reach the platform
   function simulate(res, start, day) {
@@ -144,12 +153,17 @@
         const next = nextAt(l.route, l.from, r.dir, r.dep + 0.01, day, 3);
         legs.push({ dep: r.dep, arr: r.arr, wait: r.dep - t, next, timed: true }); t = r.arr;
       } else {
-        const w = routeById[l.route].waitMin; legs.push({ dep: t + w, arr: t + w + l.min, wait: w, next: [], timed: false }); t += w + l.min;
+        // BRTS / other untimed buses: service window + average wait by time of day
+        const sv = busService(t + BOARD_BUFFER, day);
+        if (sv.closed) { ended = { kind: "over", route: l.route, stop: l.from, first: BUS_FIRST, last: BUS_LAST }; break; }
+        if (sv.wait - 0 > 0 && t + BOARD_BUFFER < BUS_FIRST && BUS_FIRST - t > 75) { ended = { kind: "gap", route: l.route, stop: l.from, next: BUS_FIRST, wait: BUS_FIRST - t }; break; }
+        const w = Math.max(sv.wait, t + BOARD_BUFFER < BUS_FIRST ? BUS_FIRST - t : 0);
+        legs.push({ dep: t + w, arr: t + w + l.min, wait: w, next: [], timed: false }); t += w + l.min;
       }
     }
     return ended ? { ok: false, ended, start } : { ok: true, start, arr: t, total: t - start, legs };
   }
 
-  const api = { init, now, dayType, fmt, ride, nextAt, firstAt, lastAt, simulate, fare, metroFare, gen, dirOf };
+  const api = { busService, BUS_FIRST, BUS_LAST, init, now, dayType, fmt, ride, nextAt, firstAt, lastAt, simulate, fare, metroFare, gen, dirOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.AMDSched = api;
 })(typeof window !== "undefined" ? window : globalThis);
