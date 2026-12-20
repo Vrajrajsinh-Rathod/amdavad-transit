@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amdavad Transit – Metro and BRTS journey planner</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#12b560">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Amdavad Transit">
@@ -197,7 +197,7 @@ button{font:inherit;color:inherit}
 <script src="data.js?v=7"></script>
 <script src="router.js?v=7"></script>
 <script src="sched.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 <style>
 #map{z-index:0;touch-action:auto;cursor:auto;font-family:inherit}
 .dot.me{background:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}.dot.addr{background:var(--muted);border-radius:3px}
@@ -283,6 +283,30 @@ html,body{overscroll-behavior:none}
   .badge{display:none}
   input,.search input{font-size:16px}
 }
+</style>
+<style>
+/* Citymapper-style theme: bright green brand, flat white cards, bold type */
+:root{--accent:#12b560;--ring:rgba(18,181,96,.22);--text:#0f1a14;--line:#e3e8e5;--bg:#eef2ef}
+@media (prefers-color-scheme:dark){:root{--accent:#2fd47e;--ring:rgba(47,212,126,.25);--text:#eaf4ee;--line:#27332d;--bg:#0c120f}}
+body{font-weight:500;letter-spacing:-.005em}
+.hero{background:var(--accent)!important;color:#fff;padding-top:14px}
+.hero h1{color:#fff;font-weight:800;letter-spacing:-.02em}.hero small{color:rgba(255,255,255,.85)}
+.logo{background:#fff!important;color:var(--accent)!important}
+.langs{background:rgba(255,255,255,.22)!important}.langs button{color:#fff}.langs button[aria-pressed=true]{background:#fff!important;color:#0f1a14!important}
+.inst{background:#fff;color:#0f1a14}
+.search{background:var(--accent);padding:0 16px 14px!important;margin-top:-1px}
+.box{border:0;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.14)}
+.card{border-radius:16px;border-width:1.5px}
+.card[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+.chip.on,.tab[aria-pressed=true],.sortb[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.now{background:var(--accent)!important}
+.welcome{background:color-mix(in srgb,var(--accent) 10%,var(--panel))!important}
+.sug li{padding:9px 10px;border-radius:10px}.sug li[aria-selected=true]{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.sg{display:flex;flex-direction:column;min-width:0;flex:1}.sg1{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize}
+.grab i{background:#c3cbc6}
+.chips{gap:8px}
+@media (max-width:860px){.hero{border-radius:24px 24px 0 0;padding:6px 16px 10px;margin-top:0}.grab{background:var(--accent)!important}.grab i{background:rgba(255,255,255,.7)}}
 </style>
 </body>
 </html>

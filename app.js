@@ -75,6 +75,20 @@
     .concat(D.landmarks.map((l) => Object.assign({ kind: "place" }, l)))
     .concat(D.stops.filter((s) => s.mode === "metro").map((s) => Object.assign({ kind: "metro", line: lineOf(s.id) }, s)))
     .concat(D.stops.filter((s) => s.mode === "brts").map((s) => Object.assign({ kind: "brts" }, s)));
+  /* Offline places index (built from open data by the "Build places" workflow): [name, lat, lon, area, type] */
+  let PLACES = [];
+  fetch("places.json?v=" + Date.now()).then((r) => (r.ok ? r.json() : [])).then((j) => { if (Array.isArray(j)) PLACES = j.map((p) => ({ kind: "poi", name: p[0], lat: p[1], lon: p[2], area: p[3] || "", type: p[4] || "", low: String(p[0]).toLowerCase() })); }).catch(() => {});
+  function searchPlaces(q) {
+    if (q.length < 2 || !PLACES.length) return [];
+    const words = q.split(/\s+/).filter(Boolean), hits = [];
+    for (let i = 0; i < PLACES.length; i++) {
+      const p = PLACES[i];
+      if (!words.every((w) => p.low.includes(w))) continue;
+      hits.push([p.low.startsWith(q) ? 0 : p.low.split(/[\s,]+/).some((w) => w.startsWith(words[0])) ? 1 : 2, p.low.length, p]);
+      if (hits.length > 400) break;
+    }
+    return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6).map((h) => h[2]);
+  }
   function search(q) {
     q = q.trim().toLowerCase();
     const savedIdx = state.saved.map((x) => Object.assign({ kind: "saved" }, x));
@@ -88,7 +102,8 @@
       else if (a.includes(q) || b.includes(q)) s = 2;
       if (s >= 0) sc.push([s + (x.kind === "place" ? -0.5 : x.kind === "saved" ? -1 : 0), x]);
     });
-    return sc.sort((p, q2) => p[0] - q2[0]).slice(0, 8).map((p) => p[1]);
+    const top = sc.sort((p, q2) => p[0] - q2[0]).slice(0, 6).map((p) => p[1]);
+    return top.concat(searchPlaces(q)).slice(0, 9);
   }
 
   /* ---------- map (Leaflet + OpenStreetMap tiles) ---------- */
@@ -273,9 +288,11 @@
     const items = sugItems[k];
     sugs[k].style.top = (k === "from" ? 62 : 112) + "px";
     sugs[k].innerHTML = items.map((x, i) => {
-      const dot = x.kind === "metro" ? x.line : x.kind === "brts" ? "brts" : x.kind === "me" ? "me" : x.kind === "addr" ? "addr" : x.kind === "saved" ? "saved" : "lm";
+      const dot = x.kind === "metro" ? x.line : x.kind === "brts" ? "brts" : x.kind === "me" ? "me" : x.kind === "addr" ? "addr" : x.kind === "saved" ? "saved" : x.kind === "more" ? "addr" : "lm";
       const kn = x.kind === "metro" ? LX().kMetro : x.kind === "brts" ? LX().kBrts : x.kind === "place" ? LX().kPlace : x.kind === "addr" ? LX().addr : x.kind === "saved" ? LX().kSaved : "";
-      return `<li role="option" data-i="${i}" aria-selected="${i === sugIdx[k]}"><span class="dot ${dot}"></span><span>${esc(x.kind === "me" ? LX().myLoc : nm(x))}</span><span class="k">${esc(kn)}</span></li>`;
+      const main = x.kind === "me" ? LX().myLoc : x.kind === "more" ? "Search the web map for “" + x.q + "”" : nm(x);
+      const sub = x.kind === "poi" ? [x.type, x.area].filter(Boolean).join(" · ") : "";
+      return `<li role="option" data-i="${i}" aria-selected="${i === sugIdx[k]}"><span class="dot ${dot}"></span><span class="sg"><span class="sg1">${esc(main)}</span>${sub ? `<span class="sg2">${esc(sub)}</span>` : ""}</span><span class="k">${esc(kn)}</span></li>`;
     }).join("") + (searching ? `<li class="srch" aria-disabled="true">${esc(LX().searching)}</li>` : "");
     sugs[k].hidden = !items.length && !searching; inputs[k].setAttribute("aria-expanded", String(!sugs[k].hidden));
     sugs[k].querySelectorAll("li[data-i]").forEach((li) => li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); choose(k, sugItems[k][+li.dataset.i]); }));
@@ -289,26 +306,37 @@
     clearTimeout(addrTimer); addrSeq++;
     if (q.length >= 3) addrTimer = setTimeout(() => addrSearch(k, q), 650);
   }
-  async function addrSearch(k, q) {
-    const my = ++addrSeq, bb = "72.35,22.85,72.80,23.30";
-    const nomi = fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&bounded=1&addressdetails=1&namedetails=1&viewbox=72.35,23.30,72.80,22.85&q=" + encodeURIComponent(q)).then((r) => r.json())
-      .then((j) => j.map((x) => { const ad = x.address || {}, n0 = (x.namedetails && (x.namedetails["name:en"] || x.namedetails.name)) || x.name || "", area = ad.suburb || ad.neighbourhood || ad.city_district || ad.road || "";
-        return { name: [n0 || ad.road, area].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || x.display_name.split(",").slice(0, 2).join(","), lat: parseFloat(x.lat), lon: parseFloat(x.lon) }; })).catch(() => []);
-    const phot = fetch("https://photon.komoot.io/api/?limit=6&lat=23.03&lon=72.58&bbox=" + bb + "&q=" + encodeURIComponent(q)).then((r) => r.json())
-      .then((j) => (j.features || []).map((f) => { const p = f.properties || {}, area = p.suburb || p.district || p.street || "";
-        return { name: [p.name || p.street, area].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", "), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })).catch(() => []);
-    const [n1, p1] = await Promise.all([nomi, phot]);
-    if (my !== addrSeq || inputs[k].value.trim() !== q) return;
-    const seen = [], extra = [];
-    n1.concat(p1).forEach((x) => {
-      if (!x.name || !isFinite(x.lat) || x.lat < 22.85 || x.lat > 23.30 || x.lon < 72.35 || x.lon > 72.80) return;
-      if (seen.some((y) => y.name.toLowerCase() === x.name.toLowerCase() || R.km(y, x) < 0.06)) return;
-      seen.push(x); extra.push({ kind: "addr", name: x.name, gu: "", lat: x.lat, lon: x.lon });
+  const ADDR_BB = "72.35,22.85,72.80,23.30";
+  const inCity = (x) => x.name && isFinite(x.lat) && x.lat > 22.85 && x.lat < 23.30 && x.lon > 72.35 && x.lon < 72.80;
+  const photonName = (f) => { const p = f.properties || {}, area = p.suburb || p.district || p.street || "";
+    return { name: [p.name || p.street, area].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", "), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; };
+  function mergeAddr(k, list) {
+    const have = sugItems[k].filter((x) => x.kind !== "more"), extra = [];
+    list.forEach((x) => {
+      if (!inCity(x)) return;
+      if (have.concat(extra).some((y) => (y.name || "").toLowerCase() === x.name.toLowerCase() || (y.lat && R.km(y, x) < 0.04 && (y.name || "").toLowerCase().split(",")[0] === x.name.toLowerCase().split(",")[0]))) return;
+      extra.push({ kind: "addr", name: x.name, gu: "", lat: x.lat, lon: x.lon });
     });
-    sugItems[k] = sugItems[k].filter((x) => x.kind !== "addr").concat(extra.slice(0, 8));
+    return have.concat(extra.slice(0, 5));
+  }
+  async function addrSearch(k, q) {
+    const my = ++addrSeq;
+    const phot = await fetch("https://photon.komoot.io/api/?limit=6&lat=23.03&lon=72.58&bbox=" + ADDR_BB + "&q=" + encodeURIComponent(q)).then((r) => r.json()).then((j) => (j.features || []).map(photonName)).catch(() => []);
+    if (my !== addrSeq || inputs[k].value.trim() !== q) return;
+    sugItems[k] = mergeAddr(k, phot).concat([{ kind: "more", q }]);
     renderSug(k, false);
   }
-  function choose(k, x) { addrSeq++; clearTimeout(addrTimer); hideSug(); if (x.kind === "me") { locate(); return; } setPoint(k, toPt(x)); if (k === "from" && !state.to) inputs.to.focus(); }
+  /* Nominatim: only when the person taps "search the web map" (its policy forbids search-as-you-type). */
+  async function webSearch(k, q) {
+    sugItems[k] = sugItems[k].filter((x) => x.kind !== "more"); renderSug(k, true);
+    const list = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&bounded=1&addressdetails=1&namedetails=1&viewbox=72.35,23.30,72.80,22.85&q=" + encodeURIComponent(q)).then((r) => r.json())
+      .then((j) => j.map((x) => { const ad = x.address || {}, n0 = (x.namedetails && (x.namedetails["name:en"] || x.namedetails.name)) || x.name || "", area = ad.suburb || ad.neighbourhood || ad.city_district || ad.road || "";
+        return { name: [n0 || ad.road, area].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || x.display_name.split(",").slice(0, 2).join(","), lat: parseFloat(x.lat), lon: parseFloat(x.lon) }; })).catch(() => []);
+    sugItems[k] = mergeAddr(k, list);
+    if (!list.length) toast("Not found on the map. Tap the map to drop a pin and save it.");
+    renderSug(k, false);
+  }
+  function choose(k, x) { addrSeq++; clearTimeout(addrTimer); if (x.kind === "more") { webSearch(k, x.q); return; } hideSug(); if (x.kind === "me") { locate(); return; } setPoint(k, toPt(x)); if (k === "from" && !state.to) inputs.to.focus(); }
   ["from", "to"].forEach((k) => {
     const el = inputs[k];
     el.addEventListener("focus", () => showSug(k));

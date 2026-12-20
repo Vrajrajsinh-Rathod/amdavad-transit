@@ -1,0 +1,31 @@
+name: Build places (open data)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 1 * *"   # monthly
+
+permissions:
+  contents: write
+
+jobs:
+  places:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download Overture Maps places for Ahmedabad
+        run: |
+          pip install overturemaps
+          overturemaps download --bbox=72.35,22.85,72.80,23.30 -f geojson --type=place -o overture.geojson || echo "overture download failed"
+          ls -la overture.geojson || true
+      - name: Build places.json (Overture + OpenStreetMap)
+        run: python3 scripts/build_places.py places.json
+      - name: Commit places.json
+        run: |
+          git config user.name "places-bot"
+          git config user.email "places-bot@users.noreply.github.com"
+          git add places.json
+          git diff --cached --quiet && echo "no change" || (git commit -m "Update places index from open data" && git push)
