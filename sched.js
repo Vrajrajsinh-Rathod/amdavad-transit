@@ -135,9 +135,10 @@
         const r = ride(l.route, l.from, l.to, t + BOARD_BUFFER, day);
         if (!r) {
           const dir = dirOf(l.route, l.from, l.to);
-          ended = { route: l.route, stop: l.from, first: firstAt(l.route, l.from, dir, day), last: lastAt(l.route, l.from, dir, day) };
+          ended = { kind: "over", route: l.route, stop: l.from, first: firstAt(l.route, l.from, dir, day), last: lastAt(l.route, l.from, dir, day) };
           break;
         }
+        if (r.dep - t > 75) { ended = { kind: "gap", route: l.route, stop: l.from, next: r.dep, wait: r.dep - t }; break; }
         const next = nextAt(l.route, l.from, r.dir, r.dep + 0.01, day, 3);
         legs.push({ dep: r.dep, arr: r.arr, wait: r.dep - t, next, timed: true }); t = r.arr;
       } else {

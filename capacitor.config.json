@@ -1,0 +1,7 @@
+{
+  "appId": "com.vrajraj.amdavadtransit",
+  "appName": "Amdavad Transit",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

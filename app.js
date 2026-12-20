@@ -16,6 +16,7 @@
       setFrom: "From here", setTo: "To here", pin: "Dropped pin", board: "Board at", getOff: "Get off at", arrive: "Arrive at", startAt: "Start at", showStops: "Show stops",
       kMetro: "Metro", kBrts: "BRTS", kPlace: "Place", blue: "Blue", red: "Red", yellow: "Yellow", violet: "Violet", brtsChip: "BRTS",
       badge: "Illustrated map · not to scale",
+      noTrainSoon: "No train soon", nextTrainFrom: "Next train from", inMin: "in", install: "Install app", installIos: "To install: tap Share, then Add to Home Screen.", installed: "Installed",
       kSaved: "Saved", savePh: "Name this place, e.g. Gopi shop", saveBtn: "⭐ Save", delBtn: "🗑 Remove", savedOk: "Saved. You can now search it by name.", savedHint: "Saved places",
       leave: "Leave", now: "Now", leaveAt: "Leave at", arriveAt: "Arrive", trainAt: "Train", nextTrains: "Next trains", towards: "towards", noMore: "no more today",
       sFastest: "Fastest", sCheapest: "Cheapest", sFewest: "Fewest changes", sLeast: "Least walking", free: "Free", approx: "approx.",
@@ -93,15 +94,16 @@
   /* ---------- map (Leaflet + OpenStreetMap tiles) ---------- */
   const map = L.map("map", { zoomControl: false, minZoom: 9, maxZoom: 19, tap: true }).setView(D.center, 12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
+    maxZoom: 19, detectRetina: true,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
   }).addTo(map);
   const G = { net: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), poi: L.layerGroup().addTo(map), pins: L.layerGroup().addTo(map), me: L.layerGroup().addTo(map), saved: L.layerGroup().addTo(map) };
   const ll = (p) => [p.lat, p.lon];
   const cv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
   const lineColor = (rid) => (routeById[rid].mode === "metro" ? cv("--" + rid) : routeById[rid].color);
-  const PAD = { paddingTopLeft: [28, 64], paddingBottomRight: [28, 28], maxZoom: 16, animate: false };
-  function fitBox(list) { map.fitBounds(L.latLngBounds(list.map(ll)), PAD); }
+  const isMobile = () => window.matchMedia("(max-width:860px)").matches;
+  const sheetPx = () => { const p = document.querySelector(".panel"); return isMobile() && p ? p.offsetHeight : 0; };
+  function fitBox(list) { map.fitBounds(L.latLngBounds(list.map(ll)), { paddingTopLeft: [36, 70], paddingBottomRight: [36, sheetPx() + 24], maxZoom: 16, animate: false }); }
   const fitAll = () => fitBox(D.stops.filter((s) => s.mode === "metro" && s.lat < 23.11));
 
   function selSegs() {
@@ -385,6 +387,7 @@
       else if (state.from || state.to) { const a = state.from || state.to; map.setView(ll(a), Math.max(map.getZoom(), 14), { animate: false }); }
       else fitAll();
     }
+    if (state.results.length || state.roadSel) ensureSheet("half");
     renderContent(); draw(); save();
     try { document.querySelector(".panel").scrollTo({ top: 0 }); } catch (e) {}
   }
@@ -457,7 +460,7 @@
     if (!state.results.length) { el.innerHTML = head + `<p class="hint">${esc(t.noroute)}</p>`; bindOpts(el); return; }
     const anyOk = state.results.some((r) => r.sim.ok && r.legs.some((l) => l.type === "ride"));
     let banner = "";
-    if (!anyOk) { const e = (state.results.find((r) => r.sim.ended) || {}).sim; if (e && e.ended) banner = `<div class="banner">${esc(t.metroDown)} ${e.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(e.ended.first) + "." : ""}</div>`; }
+    if (!anyOk) { const e = (state.results.find((r) => r.sim.ended) || {}).sim; if (e && e.ended) banner = `<div class="banner">${e.ended.kind === "gap" ? esc(t.noTrainSoon) + ". " + esc(t.nextTrainFrom) + " " + esc(nm(stopById[e.ended.stop])) + ": " + S.fmt(e.ended.next) + "." : esc(t.metroDown) + (e.ended.first != null ? " " + esc(t.firstTom) + ": " + S.fmt(e.ended.first) + "." : "")}</div>`; }
     const fastest = state.results.reduce((m, r) => (r.sim.ok && (m == null || r.arrKey < m) ? r.arrKey : m), null);
     const cheapest = state.results.reduce((m, r) => (r.sim.ok && (m == null || r.fare.total < m) ? r.fare.total : m), null);
     el.innerHTML = head + banner + state.results.map((r, i) => {
@@ -488,7 +491,9 @@
         steps = `<ol class="steps">${startRow}${body}${endRow}</ol><a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a>${fareLine}<div class="note">${esc(t.sched)}</div>`;
       }
       const fareChip = r.fare.any ? `<span class="fare">${rs(r.fare.total)}</span>` : `<span class="fare">${esc(t.free)}</span>`;
-      const warn = !ok ? `<div class="warn">⚠ ${esc(t.noSvc)}. ${sim.ended.last != null ? esc(t.lastFrom) + " " + esc(nm(stopById[sim.ended.stop])) + ": " + S.fmt(sim.ended.last) + ". " : ""}${sim.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(sim.ended.first) + "." : ""}</div>` : "";
+      const warn = !ok ? (sim.ended.kind === "gap"
+        ? `<div class="warn">⚠ ${esc(t.noTrainSoon)}. ${esc(t.nextTrainFrom)} ${esc(nm(stopById[sim.ended.stop]))}: <b>${S.fmt(sim.ended.next)}</b> (${esc(t.inMin)} ${mm(sim.ended.wait)} ${esc(t.min)}).</div>`
+        : `<div class="warn">⚠ ${esc(t.noSvc)}. ${sim.ended.last != null ? esc(t.lastFrom) + " " + esc(nm(stopById[sim.ended.stop])) + ": " + S.fmt(sim.ended.last) + ". " : ""}${sim.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(sim.ended.first) + "." : ""}</div>`) : "";
       return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins">${ok ? mm(sim.total) : "—"}<small>${ok ? esc(t.min) : ""}</small></span>${ok ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}<div class="jbar">${bar}</div>${steps}</div>`;
     }).join("");
     bindOpts(el);
@@ -521,12 +526,50 @@
     inputs.from.placeholder = t.from; inputs.to.placeholder = t.to; $("swap").setAttribute("aria-label", t.swap);
     $("aboutBody").innerHTML = ABOUT.map((p) => `<p>${esc(p)}</p>`).join("");
     document.querySelectorAll(".langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
-    renderChips(); syncInputs();
+    renderChips(); syncInputs(); renderInstall();
   }
   document.querySelectorAll(".langs button").forEach((b) => (b.onclick = () => {
     state.lang = b.dataset.lang; try { localStorage.setItem("amd-lang", state.lang); } catch (e) {}
     renderChrome(); renderContent(); draw(); save();
   }));
+
+  /* ---------- bottom sheet (phones) ---------- */
+  const panel = document.querySelector(".panel"), grab = $("grab");
+  const SNAP = () => { const H = window.innerHeight; return { peek: 168, half: Math.round(H * 0.5), full: Math.round(H * 0.92) }; };
+  let sheetName = "half";
+  function setSheet(name, instant) {
+    if (!isMobile()) { panel.style.height = ""; return; }
+    sheetName = name; if (instant) panel.classList.add("drag");
+    panel.style.height = SNAP()[name] + "px";
+    if (instant) requestAnimationFrame(() => panel.classList.remove("drag"));
+  }
+  function ensureSheet(min) { if (!isMobile()) return; const o = { peek: 0, half: 1, full: 2 }; if (o[sheetName] < o[min]) setSheet(min); }
+  (function () {
+    let y0 = 0, h0 = 0, moved = false, drag = false;
+    const start = (e) => { if (!isMobile()) return; drag = true; moved = false; y0 = e.clientY; h0 = panel.offsetHeight; panel.classList.add("drag"); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} };
+    const move = (e) => { if (!drag) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true; const S2 = SNAP(); panel.style.height = Math.max(S2.peek - 20, Math.min(S2.full, h0 + dy)) + "px"; };
+    const end = () => { if (!drag) return; drag = false; panel.classList.remove("drag");
+      const S2 = SNAP(), h = panel.offsetHeight;
+      if (!moved) { setSheet(sheetName === "peek" ? "half" : sheetName === "half" ? "full" : "half"); return; }
+      const best = Object.keys(S2).reduce((b, k) => (Math.abs(S2[k] - h) < Math.abs(S2[b] - h) ? k : b), "half"); setSheet(best); };
+    [grab, document.querySelector(".hero")].forEach((el) => { if (!el) return; el.addEventListener("pointerdown", start); el.addEventListener("pointermove", move); el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); });
+  })();
+  window.addEventListener("resize", () => setSheet(sheetName, true));
+  inputs.from.addEventListener("focus", () => ensureSheet("half")); inputs.to.addEventListener("focus", () => ensureSheet("half"));
+
+  /* ---------- install as an app ---------- */
+  let deferredInstall = null;
+  const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  function renderInstall() {
+    const b = $("install"); if (!b) return;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    b.hidden = !!standalone() || !(deferredInstall || ios);
+    b.textContent = "⬇ " + LX().install;
+  }
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; renderInstall(); });
+  window.addEventListener("appinstalled", () => { deferredInstall = null; renderInstall(); });
+  $("install") && ($("install").onclick = async () => { if (deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; renderInstall(); } else toast(LX().installIos); });
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   /* ---------- boot / hot-reload state ---------- */
   function save() { try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ lang: state.lang, from: state.from, to: state.to })); } catch (e) {} }
@@ -535,7 +578,7 @@
     try { state.lang = d.lang || localStorage.getItem("amd-lang") || "en"; } catch (e) { state.lang = d.lang || "en"; }
     if (!T[state.lang]) state.lang = "en";
     state.from = d.from || null; state.to = d.to || null;
-    fitAll(); renderChrome();
+    setSheet("half", true); fitAll(); renderChrome();
     state.results = state.from && state.to ? R.plan(D, state.from, state.to) : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
     if (state.results.length) fitRoute();
     renderContent(); draw();
