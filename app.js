@@ -22,7 +22,7 @@
       sFastest: "Fastest", sCheapest: "Cheapest", sFewest: "Fewest changes", sLeast: "Least walking", free: "Free", approx: "approx.",
       parkNote: "Park at the station (parking not included)", whyNote: "", driveNote: "Auto, cab and bike costs are estimates and include the first or last stretch to or from the station. Real fares and surge can differ.",
       suggested: "Suggested", tsLeaveNow: "Leave: Now", tsArriveBy: "Arrive by", tsArrive: "Arrive", tsLeaveNowBtn: "Leave now", tsSet: "Set time", tsTomMorning: "Tomorrow 7:00", tsTom9: "Tomorrow 9:00", noTransitHelp: "Metro and BRTS don\u2019t help much for this trip. Use the options above (walk, cycle, auto or cab).", tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
-      noSvc: "No service for this trip right now", lastFrom: "Last train from", firstTom: "First train tomorrow", metroDown: "No transit service is running at this time.",
+      earlyA: "Arrives", earlyB: "before your time. Nothing later runs in time.", noSvc: "No service for this trip right now", lastFrom: "Last train from", firstTom: "First train tomorrow", metroDown: "No transit service is running at this time.",
       ownBike: "Your own two-wheeler: fuel only", ownCar: "Your own car: fuel only, parking not included", autoN: "Metered auto at the government rate. Real autos and app rides often charge more.",
       cabN: "Rough cab estimate. Real app prices vary with demand.", walkN: "Follows the road network.", cycleN: "Follows cycling-friendly roads.", loadingRoad: "Getting the road route…",
       roadFail: "Road routing is unavailable, so this is a straight-line estimate.", fareNote: "Metro fare by number of stations (token). BRTS fare is a rough estimate.", sched: "Timetable: GMRC (effective 18 May 2026). Blue and Red are generated from published frequencies. BRTS has no timetable here.",
@@ -382,6 +382,7 @@
     const day = dateOpts()[state.whenDay || 0].label;
     return state.arriveBy != null ? t.tsArriveBy + " " + day + " " + S.fmt(state.arriveBy) : t.leave + ": " + day + " " + S.fmt(startMin());
   }
+  const hmLen = (m) => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "") : m + " min"; };
   function prepare() {
     const day = curDay();
     const dk = state.from && state.to ? R.km(state.from, state.to) : 0;
@@ -390,12 +391,27 @@
       r.walkKm = r.legs.filter((l) => l.type === "walk").reduce((a, l) => a + (l.km || 0), 0);
       r.arrKey = r.sim.ok ? r.sim.arr : 1e9 + r.totalMin;
     });
-    if (state.arriveBy != null) {            // "arrive by": find the latest departure that still gets there in time
-      let found = false, t = state.arriveBy - 5;
-      for (; t >= Math.max(0, state.arriveBy - 360); t -= 5) { run(t); if (state.results.some((r) => r.sim.ok && r.sim.arr <= state.arriveBy)) { found = true; break; } }
-      if (!found) { t = Math.max(0, state.arriveBy - 60); run(t); }
-      state.when = t;
-    } else run(startMin());
+    const fin = (r) => {
+      r.walkKm = r.legs.filter((l) => l.type === "walk").reduce((x, l) => x + (l.km || 0), 0);
+      r.fare = S.fare(r.legs); r.arrKey = r.sim.ok ? r.sim.arr : 1e9 + r.totalMin;
+    };
+    if (state.arriveBy != null) {
+      // "Arrive by": for EACH option find the latest departure (to the minute) that still arrives on or before the target.
+      // Scan back from the target in 5-minute steps, then refine to the minute.
+      const target = state.arriveBy, lo0 = Math.max(0, target - 720);
+      state.results.forEach((r) => {
+        const okAt = (t) => { const s = S.simulate(r, t, day); return s.ok && s.arr <= target + 1e-6 ? s : null; };
+        let best = null;
+        for (let t = target; t >= lo0; t -= 5) if (okAt(t)) { best = t; break; }      // coarse: latest 5-minute slot that works
+        if (best != null) { for (let t = best + 4; t > best; t--) if (okAt(t)) { best = t; break; } r.sim = okAt(best); }   // fine: to the minute
+        else r.sim = S.simulate(r, Math.max(0, target - Math.ceil(r.totalMin) - 10), day);   // too late / no service: show why
+        fin(r);
+      });
+      const oks = state.results.filter((r) => r.sim.ok);
+      state.when = oks.length ? Math.max(...oks.map((r) => r.sim.start)) : Math.max(0, target - 60);
+    } else {
+      run(startMin());
+    }
     // "Auto/cab to the station + train" only makes sense if it beats doing the whole trip by that vehicle
     state.results = state.results.filter((r) => {
       if (!r.access) return true;
@@ -540,7 +556,7 @@
   function modeCard(tab) {
     const t = LX(), mi = modeInfo(tab);
     if (!mi) return `<p class="hint">${esc(t.loadingRoad)}</p>`;
-    const st = startMin(), gm = { walk: "walking", cycle: "bicycling", auto: "driving", cab: "driving" }[tab];
+    const st = state.arriveBy != null ? state.arriveBy - mi.min : startMin(), gm = { walk: "walking", cycle: "bicycling", auto: "driving", cab: "driving" }[tab];
     return `<div class="card" aria-pressed="true"><div class="ctop"><span class="mins">${mm(mi.min)}<small>${esc(t.min)}</small></span><span class="tag">${tabIcon[tab]} ${esc(t["t" + tab[0].toUpperCase() + tab.slice(1)])}</span></div>
       <div class="times"><b>${S.fmt(st)}</b> → <b>${S.fmt(st + mi.min)}</b></div>
       <div class="meta"><span>${esc(fmtDist(mi.km))}</span><span>· ${esc(costTxt(mi.cost))}</span></div>
@@ -605,10 +621,11 @@
         steps = `<ol class="steps">${startRow}${body}${endRow}</ol><a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a>${fareLine}<div class="note">${esc(t.sched)}</div>`;
       }
       const fareChip = r.fare.any ? `<span class="fare">${rs(r.fare.total)}</span>` : `<span class="fare">${esc(t.free)}</span>`;
+      const early = ok && state.arriveBy != null && state.arriveBy - sim.arr > 20 ? `<div class="warn">⏱ ${esc(t.earlyA)} ${hmLen(state.arriveBy - sim.arr)} ${esc(t.earlyB)}</div>` : "";
       const warn = !ok ? (sim.ended.kind === "gap"
         ? `<div class="warn">⚠ ${esc(t.noTrainSoon)}. ${esc(t.nextTrainFrom)} ${esc(nm(stopById[sim.ended.stop]))}: <b>${S.fmt(sim.ended.next)}</b> (${esc(t.inMin)} ${mm(sim.ended.wait)} ${esc(t.min)}).</div>`
         : `<div class="warn">⚠ ${esc(t.noSvc)}. ${sim.ended.last != null ? esc(t.lastFrom) + " " + esc(nm(stopById[sim.ended.stop])) + ": " + S.fmt(sim.ended.last) + ". " : ""}${sim.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(sim.ended.first) + "." : ""}</div>`) : "";
-      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins"${ok ? "" : ' style="opacity:.55"'}>${ok ? mm(sim.total) : "~" + mm(r.totalMin)}<small>${esc(t.min)}</small></span>${r.access ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}<div class="jbar">${bar}</div>${steps}</div>`;
+      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins"${ok ? "" : ' style="opacity:.55"'}>${ok ? mm(sim.total) : "~" + mm(r.totalMin)}<small>${esc(t.min)}</small></span>${r.access ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}${early}<div class="jbar">${bar}</div>${steps}</div>`;
     }).join("");
     bindOpts(el);
     el.querySelectorAll(".card").forEach((c) => {
