@@ -417,7 +417,7 @@
       if (!r.access) return true;
       const V = R.CFG.veh[r.access], k = dk * V.detour, direct = V.pick + k / V.kmh * 60;
       const dfare = r.access === "auto" ? 25 + 20 * Math.max(0, k - 1.2) : 50 + 13 * k;
-      return r.totalMin <= direct * 0.85 - 2 || (r.fare.total <= dfare - 30 && r.totalMin <= direct * 1.8 + 5);
+      return r.totalMin <= direct * 1.4 + 2 || (r.fare.total <= dfare - 30 && r.totalMin <= direct * 1.8 + 5);
     });
     // a long walk-only route is pointless when a train/bus option exists
     if (state.results.some((r) => r.legs.some((l) => l.type === "ride"))) state.results = state.results.filter((r) => !(r.sig === "w" && r.totalMin > 30));
