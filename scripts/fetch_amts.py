@@ -1,34 +1,41 @@
 """Fetch AMTS (Ahmedabad city bus) route relations from OpenStreetMap and write data/amts_osm.json plus a coverage report.
-Only open OSM data (ODbL). Prints how many routes/stops exist so we know whether OSM coverage is good enough."""
-import json, sys, urllib.request, urllib.parse
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
-            "https://overpass.private.coffee/api/interpreter"]
+Only open OSM data (ODbL). Never fails the job: the report says what happened."""
+import json, os, time, urllib.request, urllib.parse
+os.makedirs("data", exist_ok=True)
+OVERPASS = ["https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 BBOX = "22.85,72.35,23.30,72.80"
-Q = f"""[out:json][timeout:240];
-(relation["route"="bus"]["network"~"AMTS|Ahmedabad",i]({BBOX});
- relation["route"="bus"]["operator"~"AMTS|Ahmedabad Municipal",i]({BBOX});
- relation["route"="bus"]["name"~"AMTS",i]({BBOX}););
-out body; >; out skel qt;"""
-data = None
-for url in OVERPASS:
-    try:
-        req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(), headers={"User-Agent": "amdavad-transit/1.0"})
-        data = json.load(urllib.request.urlopen(req, timeout=300)); print("overpass ok", url); break
-    except Exception as e:
-        print("overpass failed", url, e)
-if not data: sys.exit("no overpass answer")
+# light query first (route relations only, with their stop members' coordinates), broad filter: any bus route in the box
+Q = f"""[out:json][timeout:120];
+relation["route"="bus"]({BBOX});
+out body;
+node(r)(if:t["highway"]=="bus_stop" || t["public_transport"]);
+out skel qt;"""
+log, data = [], None
+for attempt in range(2):
+    for url in OVERPASS:
+        try:
+            req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(), headers={"User-Agent": "amdavad-transit/1.0 (github.com/Vrajrajsinh-Rathod/amdavad-transit)"})
+            data = json.load(urllib.request.urlopen(req, timeout=150)); log.append("ok " + url); break
+        except Exception as e:
+            log.append(f"failed {url}: {e}"); time.sleep(5)
+    if data: break
+if not data:
+    rep = "Could not get an answer from any Overpass server.\n" + "\n".join(log)
+    open("data/amts_report.txt", "w").write(rep + "\n"); print(rep); raise SystemExit(0)
 nodes = {e["id"]: e for e in data["elements"] if e["type"] == "node"}
+allrel = [e for e in data["elements"] if e["type"] == "relation"]
+def is_amts(t):
+    s = " ".join(str(t.get(k, "")) for k in ("network", "operator", "name", "network:short", "operator:short")).lower()
+    return "amts" in s or "ahmedabad municipal" in s or "amdavad municipal" in s
 routes = []
-for e in data["elements"]:
-    if e["type"] != "relation": continue
+for e in allrel:
     t = e.get("tags", {})
-    stops = []
-    for m in e.get("members", []):
-        if m["type"] == "node" and m["role"] in ("stop", "stop_entry_only", "stop_exit_only", "platform") and m["ref"] in nodes:
-            n = nodes[m["ref"]]; stops.append([n.get("tags", {}).get("name", ""), n["lat"], n["lon"]])
-    routes.append({"id": e["id"], "ref": t.get("ref", ""), "name": t.get("name", ""), "from": t.get("from", ""), "to": t.get("to", ""), "stops": stops})
+    stops = [[nodes[m["ref"]].get("tags", {}).get("name", ""), nodes[m["ref"]]["lat"], nodes[m["ref"]]["lon"]]
+             for m in e.get("members", []) if m["type"] == "node" and m["ref"] in nodes]
+    routes.append({"id": e["id"], "amts": is_amts(t), "ref": t.get("ref", ""), "name": t.get("name", ""), "network": t.get("network", ""), "operator": t.get("operator", ""), "stops": stops})
 json.dump(routes, open("data/amts_osm.json", "w"), ensure_ascii=False, separators=(",", ":"))
-good = [r for r in routes if len(r["stops"]) >= 5]
-rep = f"AMTS routes in OSM: {len(routes)}; with 5+ stops: {len(good)}; total stops listed: {sum(len(r['stops']) for r in routes)}"
-print(rep)
-open("data/amts_report.txt", "w").write(rep + "\n")
+a = [r for r in routes if r["amts"]]
+rep = (f"Bus route relations in Ahmedabad area: {len(routes)}\nTagged AMTS: {len(a)} (with 5+ stops: {len([r for r in a if len(r['stops']) >= 5])})\n"
+       f"Other bus routes (e.g. BRTS): {len(routes) - len(a)}\nStops listed on AMTS routes: {sum(len(r['stops']) for r in a)}\n" + "\n".join(log))
+open("data/amts_report.txt", "w").write(rep + "\n"); print(rep)

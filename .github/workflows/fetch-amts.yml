@@ -17,8 +17,10 @@ jobs:
       - name: Download AMTS bus routes from OpenStreetMap
         run: python3 scripts/fetch_amts.py
       - name: Show coverage
+        if: always()
         run: cat data/amts_report.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Commit data
+        if: always()
         run: |
           git config user.name "amts-bot"
           git config user.email "amts-bot@users.noreply.github.com"
