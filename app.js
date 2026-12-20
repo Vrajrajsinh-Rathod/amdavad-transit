@@ -1,5 +1,5 @@
 (function () {
-  const D = window.AMD, R = window.AMDRouter;
+  const D = window.AMD, R = window.AMDRouter, S = window.AMDSched; S.init(D, R);
   const $ = (id) => document.getElementById(id);
   const stopById = {}; D.stops.forEach((s) => (stopById[s.id] = s));
   const routeById = {}; D.routes.forEach((r) => (routeById[r.id] = r));
@@ -15,7 +15,15 @@
       fastest: "Fastest", fewer: "Fewer changes", lesswalk: "Less walking", metro: "Metro only", walkonly: "Walk only",
       setFrom: "From here", setTo: "To here", pin: "Dropped pin", board: "Board at", getOff: "Get off at", arrive: "Arrive at", startAt: "Start at", showStops: "Show stops",
       kMetro: "Metro", kBrts: "BRTS", kPlace: "Place", blue: "Blue", red: "Red", yellow: "Yellow", violet: "Violet", brtsChip: "BRTS",
-      badge: "Illustrated map · not to scale", gmaps: "Compare in Google Maps ↗", myLoc: "My location", addr: "Address", locating: "Finding your location…", locDenied: "Couldn't get your location. Allow location for this site, or tap the map instead.", farAway: "You seem to be outside Ahmedabad, so routes may be walk-only.", searching: "Searching places…", about: "Pilot data and assumptions", est: "Times are estimates, not live.", already: "These points are almost the same place.", km: "km", m: "m" },
+      badge: "Illustrated map · not to scale",
+      leave: "Leave", now: "Now", leaveAt: "Leave at", arriveAt: "Arrive", trainAt: "Train", nextTrains: "Next trains", towards: "towards", noMore: "no more today",
+      sFastest: "Fastest", sCheapest: "Cheapest", sFewest: "Fewest changes", sLeast: "Least walking", free: "Free", approx: "approx.",
+      tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
+      noSvc: "No service for this trip right now", lastFrom: "Last train from", firstTom: "First train tomorrow", metroDown: "No transit service is running at this time.",
+      ownBike: "Your own two-wheeler: fuel only", ownCar: "Your own car: fuel only, parking not included", autoN: "Metered auto at the government rate. Real autos and app rides often charge more.",
+      cabN: "Rough cab estimate. Real app prices vary with demand.", walkN: "Follows the road network.", cycleN: "Follows cycling-friendly roads.", loadingRoad: "Getting the road route…",
+      roadFail: "Road routing is unavailable, so this is a straight-line estimate.", fareNote: "Metro fare by number of stations (token). BRTS fare is a rough estimate.", sched: "Timetable: GMRC (effective 18 May 2026). Blue and Red are generated from published frequencies. BRTS has no timetable here.",
+ gmaps: "Compare in Google Maps ↗", myLoc: "My location", addr: "Address", locating: "Finding your location…", locDenied: "Couldn't get your location. Allow location for this site, or tap the map instead.", farAway: "You seem to be outside Ahmedabad, so routes may be walk-only.", searching: "Searching places…", about: "Pilot data and assumptions", est: "Times are estimates, not live.", already: "These points are almost the same place.", km: "km", m: "m" },
     gu: { title: "અમદાવાદ ટ્રાન્ઝિટ", sub: "મેટ્રો + BRTS · પાયલોટ", from: "ક્યાંથી", to: "ક્યાં સુધી", swap: "અદલાબદલી",
       whereTo: "ક્યાં જવું છે?", welcomeS: "શરૂઆત અને ગંતવ્ય પસંદ કરો અને મેટ્રો/BRTS મુસાફરી સરખાવો.",
       tryTrip: "આ મુસાફરી અજમાવો", popular: "જાણીતા સ્થળો", linesH: "મેટ્રો લાઇન", stationsN: "સ્ટેશન",
@@ -39,13 +47,14 @@
   const ABOUT = [
     "This is a pilot. All four Metro lines are included (Blue, Red, Yellow to Gandhinagar, Violet to GIFT City). Station order follows public line pages and coordinates come from Wikidata (Dec 2026); Yellow and Violet order is inferred from positions.",
     "BRTS shows only a few key stops on routes 1, 2, 3, 6, 14, 15 and 18. Ten were matched to OpenStreetMap place names; Delhi Darwaja, Camp Hanuman, Geeta Mandir and Kalupur (BRTS) are still estimates. AMTS buses are not included.",
-    "Neighbourhood names, lakes, the river and landmark icons are for orientation only and are approximate; the map is illustrated, not a street map.",
-    "Times are estimates: walking 4.5 km/h, Metro about 38 km/h, BRTS about 20 km/h, plus an assumed wait per boarding. There are no live arrivals, timetables, fares or service-hour checks. The Sabarmati Railway Station Metro stop is treated as open. Check official sources (GMRC, Janmarg, AMTS) before travelling."
+    "Map: OpenStreetMap contributors and CARTO. Metro station positions come from Wikidata. Walking, cycling and driving routes follow real roads (OpenStreetMap routing).",
+    "Metro times: Yellow and Violet use the exact trip times in GMRC's timetable (effective 18 May 2026), with stations between timing points interpolated. Blue and Red are generated from GMRC's published first and last trains and frequencies, so single trains may differ slightly. BRTS has no timetable here, only an average wait. No live arrivals or delays.",
+    "Costs: Metro token fare is by number of stations from a public fare table, so check GMRC. BRTS, auto, cab, bike and car costs are rough estimates. Check official sources (GMRC, Janmarg, AMTS) before travelling."
   ];
 
   /* ---------- state ---------- */
-  const state = { me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
-  const LX = () => T[state.lang];
+  const state = { when: null, tab: "transit", sort: "fastest", roadSel: null, me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
+  const LXc = {}; const LX = () => LXc[state.lang] || (LXc[state.lang] = Object.assign({}, T.en, T[state.lang]));
   const nm = (o) => (state.lang === "gu" && o.gu ? o.gu : o.name);
   const rname = (r) => (state.lang === "gu" && r.gu ? r.gu : r.name);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -79,8 +88,10 @@
 
   /* ---------- map (Leaflet + OpenStreetMap tiles) ---------- */
   const map = L.map("map", { zoomControl: false, minZoom: 9, maxZoom: 19, tap: true }).setView(D.center, 12);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+  const dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/" + (dark ? "dark_all" : "rastertiles/voyager") + "/{z}/{x}/{y}{r}.png", {
+    subdomains: "abcd", maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
   }).addTo(map);
   const G = { net: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), poi: L.layerGroup().addTo(map), pins: L.layerGroup().addTo(map), me: L.layerGroup().addTo(map) };
   const ll = (p) => [p.lat, p.lon];
@@ -91,7 +102,7 @@
   const fitAll = () => fitBox(D.stops.filter((s) => s.mode === "metro" && s.lat < 23.11));
 
   function selSegs() {
-    const r = state.results[state.sel]; if (!r) return null;
+    const r = state.results[state.sel]; if (!r || state.tab !== "transit") return null;
     return r.legs.map((l) => {
       if (l.type === "ride") return { ride: l, pts: l.stops.map((id) => stopById[id]) };
       let a, b;
@@ -102,7 +113,7 @@
       return { walk: true, pts: [a, b] };
     });
   }
-  function fitRoute() { const sg = selSegs(); if (!sg) return; const all = []; sg.forEach((s) => { s.pts.forEach((p) => all.push(p)); if (s.walk) { const r = walkPath(s.pts[0], s.pts[1]); if (r) r.forEach((q) => all.push({ lat: q[0], lon: q[1] })); } }); fitBox(all); }
+  function fitRoute() { if (state.tab !== "transit") { const rd = state.roadSel; if (rd && rd.pts.length) fitBox(rd.pts.map((p) => ({ lat: p[0], lon: p[1] }))); return; } const sg = selSegs(); if (!sg) return; const all = []; sg.forEach((s) => { s.pts.forEach((p) => all.push(p)); if (s.walk) { const r = walkPath(s.pts[0], s.pts[1]); if (r) r.forEach((q) => all.push({ lat: q[0], lon: q[1] })); } }); fitBox(all); }
 
   function pinIcon(kind) {
     return L.divIcon({ className: "", iconSize: [34, 42], iconAnchor: [17, 40],
@@ -154,6 +165,12 @@
         L.polyline(c, { color: lineColor(s.ride.route), weight: 9, interactive: false }).addTo(G.route);
       }
     });
+    // road route for walk / cycle / auto / cab / bike / car
+    if (state.tab !== "transit" && state.roadSel && state.roadSel.pts.length > 1) {
+      const rp = state.roadSel.pts, col = { walk: "#1a56db", cycle: "#0f9d58", auto: "#d97706", cab: "#111827", bike: "#7c3aed", car: "#111827" }[state.tab] || "#1a56db";
+      L.polyline(rp, { color: "#ffffff", weight: 11, opacity: 0.95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
+      L.polyline(rp, { color: col, weight: 6, opacity: 1, lineCap: "round", lineJoin: "round", dashArray: state.tab === "walk" ? "0.1 10" : null, interactive: false }).addTo(G.route);
+    }
     // stations
     D.stops.forEach((s) => {
       const hot = onRoute.has(s.id), ln = s.mode === "metro" ? lineOf(s.id) : null;
@@ -192,9 +209,19 @@
   map.on("zoomend", draw);
   map.on("click", (e) => openPopup({ name: LX().pin, gu: T.gu.pin, lat: e.latlng.lat, lon: e.latlng.lng }, [e.latlng.lat, e.latlng.lng]));
 
+  function nextTrainsHtml(sid) {
+    const st = sid && stopById[sid]; if (!st || st.mode !== "metro") return "";
+    const day = S.dayType(S.now().dow), t0 = startMin(), rows = [];
+    METRO.filter((r) => r.stops.includes(sid)).forEach((r) => [1, -1].forEach((dir) => {
+      const i = r.stops.indexOf(sid); if ((dir > 0 && i === r.stops.length - 1) || (dir < 0 && i === 0)) return;
+      const end = stopById[dir > 0 ? r.stops[r.stops.length - 1] : r.stops[0]], n = S.nextAt(r.id, sid, dir, t0, day, 3);
+      rows.push(`<div class="nt"><i style="background:var(--${r.id})"></i><span>${esc(LX().towards)} ${esc(nm(end))}</span><b>${n.length ? n.map(S.fmt).join(" · ") : esc(LX().noMore)}</b></div>`);
+    }));
+    return rows.length ? `<div class="nts"><small>${esc(LX().nextTrains)}</small>${rows.join("")}</div>` : "";
+  }
   function openPopup(target, at) {
     const box = document.createElement("div"); box.className = "lpop";
-    box.innerHTML = `<b>${esc(nm(target))}</b><div class="row"><button type="button" class="go" data-a="from">${esc(LX().setFrom)}</button><button type="button" data-a="to">${esc(LX().setTo)}</button></div>`;
+    box.innerHTML = `<b>${esc(nm(target))}</b>${nextTrainsHtml(target.id)}<div class="row"><button type="button" class="go" data-a="from">${esc(LX().setFrom)}</button><button type="button" data-a="to">${esc(LX().setTo)}</button></div>`;
     box.querySelectorAll("button").forEach((b) => (b.onclick = () => { map.closePopup(); setPoint(b.dataset.a, target); }));
     L.popup({ closeButton: false, offset: [0, -6], className: "lp" }).setLatLng(at).setContent(box).openOn(map);
   }
@@ -259,7 +286,7 @@
       renderSug(k, false);
     } catch (e) { if (my === addrSeq) renderSug(k, false); }
   }
-  function choose(k, x) { hideSug(); if (x.kind === "me") { locate(); return; } setPoint(k, toPt(x)); if (k === "from" && !state.to) inputs.to.focus(); }
+  function choose(k, x) { addrSeq++; clearTimeout(addrTimer); hideSug(); if (x.kind === "me") { locate(); return; } setPoint(k, toPt(x)); if (k === "from" && !state.to) inputs.to.focus(); }
   ["from", "to"].forEach((k) => {
     const el = inputs[k];
     el.addEventListener("focus", () => showSug(k));
@@ -282,11 +309,59 @@
   }
 
   /* ---------- views ---------- */
+  const startMin = () => (state.when != null ? state.when : S.now().min);
+  const curDay = () => S.dayType(S.now().dow);
+  const cmpBy = { fastest: (a, b) => a.arrKey - b.arrKey, cheapest: (a, b) => a.fare.total - b.fare.total || a.arrKey - b.arrKey,
+    fewest: (a, b) => a.changes - b.changes || a.arrKey - b.arrKey, least: (a, b) => a.walkKm - b.walkKm || a.arrKey - b.arrKey };
+  function prepare() {
+    const st = startMin(), day = curDay();
+    state.results.forEach((r) => {
+      r.sim = S.simulate(r, st, day); r.fare = S.fare(r.legs);
+      r.walkKm = r.legs.filter((l) => l.type === "walk").reduce((a, l) => a + (l.km || 0), 0);
+      r.arrKey = r.sim.ok ? r.sim.arr : 1e9 + r.totalMin;
+    });
+    state.results.sort((a, b) => (a.sim.ok === b.sim.ok ? cmpBy[state.sort](a, b) : a.sim.ok ? -1 : 1));
+    state.sel = 0;
+  }
+  /* road routes (OSM routing) for walk / cycle / auto / cab / bike / car */
+  const roadCache = {}, roadBusy = {};
+  const PROF = { walk: "foot", cycle: "bike", auto: "car", cab: "car", bike: "car", car: "car" };
+  const rKey = (p) => [state.from.lat, state.from.lon, state.to.lat, state.to.lon].map((v) => v.toFixed(5)).join(",") + p;
+  function road(profile) {
+    if (!state.from || !state.to) return null; const key = rKey(profile);
+    if (roadCache[key]) return roadCache[key];
+    if (roadBusy[key]) return null; roadBusy[key] = 1;
+    const a = state.from, b = state.to, seg = { foot: "routed-foot/route/v1/foot", bike: "routed-bike/route/v1/cycling", car: "routed-car/route/v1/driving" }[profile];
+    fetch("https://routing.openstreetmap.de/" + seg + "/" + a.lon.toFixed(6) + "," + a.lat.toFixed(6) + ";" + b.lon.toFixed(6) + "," + b.lat.toFixed(6) + "?overview=full&geometries=geojson")
+      .then((r) => r.json()).then((j) => { const r = j.routes[0]; roadCache[key] = { km: r.distance / 1000, min: r.duration / 60, pts: r.geometry.coordinates.map((c) => [c[1], c[0]]) }; })
+      .catch(() => { const k = R.km(a, b) * 1.35, v = { foot: 4.5, bike: 14, car: 24 }[profile]; roadCache[key] = { km: k, min: k / v * 60, pts: [[a.lat, a.lon], [b.lat, b.lon]], est: true }; })
+      .then(() => { delete roadBusy[key]; if (rKey(profile) === key) { if (state.tab !== "transit") state.roadSel = roadCache[rKey(PROF[state.tab])] || null; renderContent(); draw(); } });
+    return null;
+  }
+  function modeInfo(tab) {
+    const rd = road(PROF[tab]); if (!rd) return null; const k = rd.km;
+    let min = rd.min, cost = [0, 0], note = LX().walkN;
+    if (tab === "cycle") note = LX().cycleN;
+    if (tab === "auto") { min = rd.min * 1.35 + 4; const f = Math.round(25 + 20 * Math.max(0, k - 1.2)); cost = [f, f]; note = LX().autoN; }
+    if (tab === "cab") { min = rd.min * 1.35 + 5; const f = 50 + 13 * k; cost = [Math.round(f * 0.85 / 5) * 5, Math.round(f * 1.25 / 5) * 5]; note = LX().cabN; }
+    if (tab === "bike") { min = rd.min * 1.2; const f = Math.round(k * 2.5); cost = [f, f]; note = LX().ownBike; }
+    if (tab === "car") { min = rd.min * 1.35; const f = Math.round(k * 8); cost = [f, f]; note = LX().ownCar; }
+    return { km: k, min, cost, note, est: rd.est, pts: rd.pts };
+  }
+  function selectTab(tab) {
+    state.tab = tab; state.roadSel = null;
+    if (tab !== "transit") { const rd = road(PROF[tab]); state.roadSel = rd; }
+    renderContent(); if (tab !== "transit" && state.roadSel) fitRoute(); else if (tab === "transit") fitRoute(); draw();
+  }
   function replan(fit) {
-    state.results = []; state.sel = 0; state.open = {};
-    if (state.from && state.to) state.results = R.plan(D, state.from, state.to);
+    state.results = []; state.sel = 0; state.open = {}; state.roadSel = null;
+    if (state.from && state.to) {
+      state.results = R.plan(D, state.from, state.to); prepare();
+      ["foot", "bike", "car"].forEach((p) => road(p));
+      if (state.tab !== "transit") state.roadSel = roadCache[rKey(PROF[state.tab])] || null;
+    }
     if (fit) {
-      if (state.results.length) { fitRoute(); state.anim = true; }
+      if (state.results.length || state.roadSel) { fitRoute(); state.anim = true; }
       else if (state.from || state.to) { const a = state.from || state.to; map.setView(ll(a), Math.max(map.getZoom(), 14), { animate: false }); }
       else fitAll();
     }
@@ -315,6 +390,38 @@
       <div class="h2">${esc(t.linesH)}</div><div class="lines">${lines}</div>`;
   }
 
+  const tabIcon = { transit: "🚇", walk: "🚶", cycle: "🚲", auto: "🛺", cab: "🚕", bike: "🏍️", car: "🚗" };
+  const rs = (n) => "₹" + Math.round(n);
+  const costTxt = (c) => (c[1] === 0 ? LX().free : c[0] === c[1] ? "~" + rs(c[0]) : "~" + rs(c[0]) + "–" + rs(c[1]).slice(1));
+  const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(Math.floor(m % 60)).padStart(2, "0");
+  function optsHtml() {
+    const t = LX(), nowOn = state.when == null;
+    const when = `<div class="when"><span aria-hidden="true">🕒</span><button type="button" class="wb" data-w="now" aria-pressed="${nowOn}">${esc(t.now)} · ${S.fmt(S.now().min)}</button><label>${esc(t.leaveAt)} <input type="time" id="whenIn" value="${hhmm(startMin())}"></label></div>`;
+    const tabs = ["transit", "walk", "cycle", "auto", "cab", "bike", "car"].map((k) => {
+      let sub = "";
+      if (k === "transit") { const r = state.results.find((x) => x.sim && x.sim.ok); sub = r ? mm(r.sim.total) + " " + t.min : "—"; }
+      else { const mi = roadCache[rKey(PROF[k])] ? modeInfo(k) : null; sub = mi ? mm(mi.min) + " " + t.min : "…"; }
+      return `<button type="button" class="tab" data-tab="${k}" aria-pressed="${state.tab === k}"><span class="ti">${tabIcon[k]}</span><b>${esc(t["t" + k[0].toUpperCase() + k.slice(1)])}</b><small>${esc(sub)}</small></button>`;
+    }).join("");
+    const sorts = state.tab === "transit" && state.results.length > 1 ? `<div class="sorts" role="group">${[["fastest", "sFastest"], ["cheapest", "sCheapest"], ["fewest", "sFewest"], ["least", "sLeast"]].map(([k, l]) => `<button type="button" data-sort="${k}" aria-pressed="${state.sort === k}">${esc(t[l])}</button>`).join("")}</div>` : "";
+    return when + `<div class="tabs" role="tablist">${tabs}</div>` + sorts;
+  }
+  function bindOpts(el) {
+    const wb = el.querySelector(".wb"); if (wb) wb.onclick = () => { state.when = null; prepare(); renderContent(); draw(); };
+    const wi = el.querySelector("#whenIn"); if (wi) wi.onchange = () => { const m = /^(\d\d):(\d\d)$/.exec(wi.value); if (m) { state.when = +m[1] * 60 + +m[2]; prepare(); renderContent(); draw(); } };
+    el.querySelectorAll(".tab").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
+    el.querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { state.sort = b.dataset.sort; prepare(); fitRoute(); state.anim = true; renderContent(); draw(); }));
+  }
+  function modeCard(tab) {
+    const t = LX(), mi = modeInfo(tab);
+    if (!mi) return `<p class="hint">${esc(t.loadingRoad)}</p>`;
+    const st = startMin(), gm = { walk: "walking", cycle: "bicycling", bike: "two-wheeler", auto: "driving", cab: "driving", car: "driving" }[tab];
+    return `<div class="card" aria-pressed="true"><div class="ctop"><span class="mins">${mm(mi.min)}<small>${esc(t.min)}</small></span><span class="tag">${tabIcon[tab]} ${esc(t["t" + tab[0].toUpperCase() + tab.slice(1)])}</span></div>
+      <div class="times"><b>${S.fmt(st)}</b> → <b>${S.fmt(st + mi.min)}</b></div>
+      <div class="meta"><span>${esc(fmtDist(mi.km))}</span><span>· ${esc(costTxt(mi.cost))}</span></div>
+      <div class="note">${esc(mi.note)}${mi.est ? " " + esc(t.roadFail) : ""}</div>
+      <a class="gm" href="${gmUrl(state.from, state.to).replace("travelmode=transit", "travelmode=" + gm)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a></div>`;
+  }
   function renderContent() {
     const el = $("results"), t = LX();
     if (!state.from || !state.to) {
@@ -325,33 +432,46 @@
       return;
     }
     if (R.km(state.from, state.to) < 0.05) { el.innerHTML = `<p class="hint">${esc(t.already)}</p>`; return; }
-    if (!state.results.length) { el.innerHTML = `<p class="hint">${esc(t.noroute)}</p>`; return; }
-    el.innerHTML = state.results.map((r, i) => {
-      const sel = i === state.sel, ride = r.legs.filter((l) => l.type === "ride");
-      const bar = r.legs.map((l) => {
+    const head = optsHtml();
+    if (state.tab !== "transit") { el.innerHTML = head + modeCard(state.tab); bindOpts(el); return; }
+    if (!state.results.length) { el.innerHTML = head + `<p class="hint">${esc(t.noroute)}</p>`; bindOpts(el); return; }
+    const anyOk = state.results.some((r) => r.sim.ok && r.legs.some((l) => l.type === "ride"));
+    let banner = "";
+    if (!anyOk) { const e = (state.results.find((r) => r.sim.ended) || {}).sim; if (e && e.ended) banner = `<div class="banner">${esc(t.metroDown)} ${e.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(e.ended.first) + "." : ""}</div>`; }
+    const fastest = state.results.reduce((m, r) => (r.sim.ok && (m == null || r.arrKey < m) ? r.arrKey : m), null);
+    const cheapest = state.results.reduce((m, r) => (r.sim.ok && (m == null || r.fare.total < m) ? r.fare.total : m), null);
+    el.innerHTML = head + banner + state.results.map((r, i) => {
+      const sel = i === state.sel, sim = r.sim, ok = sim.ok;
+      const bar = ok ? r.legs.map((l, k) => {
+        const sl = sim.legs[k];
         if (l.type === "walk") return l.min >= 1 ? `<span class="w" style="flex:${l.min}" title="${esc(t.walk)}">🚶${mm(l.min)}</span>` : "";
         const c = colOf(l.route);
-        return `<span class="q" style="flex:${l.wait};background-color:${c}" title="${esc(t.wait)}"></span><span style="flex:${l.min};background:${c}">${icOf(l.route)} ${esc(pillLabel(l.route))}</span>`;
-      }).join("");
-      const walkKm = r.legs.filter((l) => l.type === "walk").reduce((a, l) => a + (l.km || 0), 0);
+        return `<span class="q" style="flex:${Math.max(sl.wait, 0.3)};background-color:${c}" title="${esc(t.wait)}"></span><span style="flex:${Math.max(sl.arr - sl.dep, 1)};background:${c}">${icOf(l.route)} ${esc(pillLabel(l.route))}</span>`;
+      }).join("") : "";
       const chg = r.changes <= 0 ? t.direct : r.changes + " " + (r.changes === 1 ? t.change : t.changes);
+      const badges = (ok && r.arrKey === fastest && tagOf(r) !== t.sFastest && tagOf(r) !== t.fastest ? `<span class="bd g">${esc(t.sFastest)}</span>` : "") + (ok && r.fare.total === cheapest && state.results.filter((x) => x.sim.ok).length > 1 ? `<span class="bd">${esc(t.sCheapest)}</span>` : "");
       let steps = "";
       if (sel) {
-        const startRow = `<li class="step walk"><span class="ic">●</span><div><div class="st">${esc(nm(state.from))}</div></div></li>`;
-        const body = r.legs.filter((l) => l.type === "ride" || l.min >= 1).map((l) => {
+        const startRow = `<li class="step walk"><span class="ic">●</span><div><div class="st">${esc(nm(state.from))}</div>${ok ? `<div class="ss">${esc(t.leave)} ${S.fmt(sim.start)}</div>` : ""}</div></li>`;
+        const body = r.legs.map((l, k) => ({ l, sl: ok ? sim.legs[k] : null })).filter((x) => x.l.type === "ride" || x.l.min >= 1).map(({ l, sl }) => {
           if (l.type === "walk") {
             const dest = l.toStop ? nm(stopById[l.toStop]) : nm(state.to);
-            return `<li class="step walk"><span class="ic">🚶</span><div><div class="st">${esc(t.walk)} ${mm(l.min)} ${esc(t.min)}</div><div class="ss">${esc(t.toStop)} ${esc(dest)}${l.km ? " · " + esc(fmtDist(l.km)) : ""}</div></div></li>`;
+            return `<li class="step walk"><span class="ic">🚶</span><div><div class="st">${esc(t.walk)} ${mm(l.min)} ${esc(t.min)}${sl ? ` <span class="tm">${S.fmt(sl.start)}–${S.fmt(sl.end)}</span>` : ""}</div><div class="ss">${esc(t.toStop)} ${esc(dest)}${l.km ? " · " + esc(fmtDist(l.km)) : ""}</div></div></li>`;
           }
           const rt = routeById[l.route], n = l.stops.length - 1, key = r.sig + l.route + l.from;
           const mid = l.stops.map((id) => `<li>${esc(nm(stopById[id]))}</li>`).join("");
-          return `<li class="step" style="--lc:${colOf(l.route)}"><span class="ic">${icOf(l.route)}</span><div><div class="st">${esc(rname(rt))}</div><div class="ss"><b>${esc(t.board)}</b> ${esc(nm(stopById[l.from]))}</div><div class="ss">${n} ${esc(n === 1 ? t.stop : t.stops)} · ~${mm(l.wait)} ${esc(t.min)} ${esc(t.wait)} + ~${mm(l.min)} ${esc(t.min)} ${esc(t.ride)}</div><details class="more" data-k="${esc(key)}"${state.open[key] ? " open" : ""}><summary>${esc(t.showStops)}</summary><ul class="stoplist">${mid}</ul></details><div class="ss"><b>${esc(t.getOff)}</b> ${esc(nm(stopById[l.to]))}</div></div></li>`;
+          const train = sl ? `<div class="ss tr"><b>${esc(t.trainAt)} ${S.fmt(sl.dep)}</b>${sl.timed ? "" : " ~"} · ${esc(t.wait)} ~${mm(sl.wait)} ${esc(t.min)}${sl.next.length ? ` <span class="nx">${esc(t.next || "Next")}: ${sl.next.map(S.fmt).join(", ")}</span>` : ""}</div>` : "";
+          return `<li class="step" style="--lc:${colOf(l.route)}"><span class="ic">${icOf(l.route)}</span><div><div class="st">${esc(rname(rt))}</div><div class="ss"><b>${esc(t.board)}</b> ${esc(nm(stopById[l.from]))}</div>${train}<div class="ss">${n} ${esc(n === 1 ? t.stop : t.stops)}${sl ? " · ~" + mm(sl.arr - sl.dep) + " " + esc(t.min) + " " + esc(t.ride) : ""}</div><details class="more" data-k="${esc(key)}"${state.open[key] ? " open" : ""}><summary>${esc(t.showStops)}</summary><ul class="stoplist">${mid}</ul></details><div class="ss"><b>${esc(t.getOff)}</b> ${esc(nm(stopById[l.to]))}${sl ? ` <span class="tm">${S.fmt(sl.arr)}</span>` : ""}</div></div></li>`;
         }).join("");
-        const endRow = `<li class="step walk"><span class="ic" style="background:var(--red);color:#fff">⚑</span><div><div class="st">${esc(nm(state.to))}</div></div></li>`;
-        steps = `<ol class="steps">${startRow}${body}${endRow}</ol><a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a><div class="note">${esc(t.est)}</div>`;
+        const endRow = `<li class="step walk"><span class="ic" style="background:var(--red);color:#fff">⚑</span><div><div class="st">${esc(nm(state.to))}</div>${ok ? `<div class="ss">${esc(t.arriveAt)} ${S.fmt(sim.arr)}</div>` : ""}</div></li>`;
+        const fareLine = r.fare.any ? `<div class="note">${esc(t.fareNote)}</div>` : "";
+        steps = `<ol class="steps">${startRow}${body}${endRow}</ol><a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a>${fareLine}<div class="note">${esc(t.sched)}</div>`;
       }
-      return `<div class="card" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins">${mm(r.totalMin)}<small>${esc(t.min)}</small></span><span class="tag">${esc(tagOf(r))}</span></div><div class="meta"><span>${esc(chg)}</span>${walkKm ? `<span>· 🚶 ${esc(fmtDist(walkKm))}</span>` : ""}</div><div class="jbar">${bar}</div>${steps}</div>`;
+      const fareChip = r.fare.any ? `<span class="fare">${rs(r.fare.total)}</span>` : `<span class="fare">${esc(t.free)}</span>`;
+      const warn = !ok ? `<div class="warn">⚠ ${esc(t.noSvc)}. ${sim.ended.last != null ? esc(t.lastFrom) + " " + esc(nm(stopById[sim.ended.stop])) + ": " + S.fmt(sim.ended.last) + ". " : ""}${sim.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(sim.ended.first) + "." : ""}</div>` : "";
+      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins">${ok ? mm(sim.total) : "—"}<small>${ok ? esc(t.min) : ""}</small></span>${ok ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}<div class="jbar">${bar}</div>${steps}</div>`;
     }).join("");
+    bindOpts(el);
     el.querySelectorAll(".card").forEach((c) => {
       const go = (ev) => { if (ev && ev.target.closest("details,a")) return; if (+c.dataset.i === state.sel) return; state.sel = +c.dataset.i; fitRoute(); state.anim = true; renderContent(); draw(); };
       c.addEventListener("click", go); c.addEventListener("keydown", (e) => { if (e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
@@ -396,10 +516,11 @@
     if (!T[state.lang]) state.lang = "en";
     state.from = d.from || null; state.to = d.to || null;
     fitAll(); renderChrome();
-    state.results = state.from && state.to ? R.plan(D, state.from, state.to) : [];
+    state.results = state.from && state.to ? R.plan(D, state.from, state.to) : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
     if (state.results.length) fitRoute();
     renderContent(); draw();
     if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize(); }).observe($("map"));
+    setInterval(() => { if (state.when == null && state.results.length && !document.hidden) { const y = document.querySelector(".panel").scrollTop; prepare(); renderContent(); try { document.querySelector(".panel").scrollTop = y; } catch (e) {} } }, 60000);
     save();
   }
   const hot = window.claude && window.claude.hot;
