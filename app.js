@@ -486,7 +486,7 @@
     }
     if (state.results.length || state.roadSel) ensureSheet("half");
     setCompact(); renderContent(); draw(); save();
-    try { document.querySelector(".panel").scrollTo({ top: 0 }); } catch (e) {}
+    try { document.querySelector("#scroll").scrollTo({ top: 0 }); } catch (e) {}
   }
   const pt = (id) => stopById[id], lm = (n) => D.landmarks.find((x) => x.name === n);
   function trips() { return [
@@ -575,7 +575,14 @@
         return `<span class="q" style="flex:${Math.max(sl.wait, 0.3)};background-color:${c}" title="${esc(t.wait)}"></span><span style="flex:${Math.max(sl.arr - sl.dep, 1)};background:${c}">${icOf(l.route)} ${esc(pillLabel(l.route))}</span>`;
       }).join("") : "";
       const chg = r.changes <= 0 ? t.direct : r.changes + " " + (r.changes === 1 ? t.change : t.changes);
-      const badges = (ok && r.arrKey === fastest && tagOf(r) !== t.sFastest && tagOf(r) !== t.fastest ? `<span class="bd g">${esc(t.sFastest)}</span>` : "") + (ok && r.fare.total === cheapest && state.results.filter((x) => x.sim.ok).length > 1 ? `<span class="bd">${esc(t.sCheapest)}</span>` : "");
+      const okRs = state.results.filter((x) => x.sim.ok), multi = okRs.length > 1;
+      const minChg = Math.min(...okRs.map((x) => x.changes)), minWalk = Math.min(...okRs.map((x) => x.walkKm));
+      const uniq = (v, arr) => arr.some((x) => x !== v);   // only badge a criterion if the options actually differ
+      const badges = ok && multi ? [
+        r.arrKey === fastest && uniq(r.arrKey, okRs.map((x) => x.arrKey)) ? t.sFastest : "",
+        r.fare.total === cheapest && uniq(r.fare.total, okRs.map((x) => x.fare.total)) ? t.sCheapest : "",
+        r.changes === minChg && uniq(r.changes, okRs.map((x) => x.changes)) ? t.sFewest : "",
+        r.walkKm === minWalk && uniq(r.walkKm, okRs.map((x) => x.walkKm)) ? t.sLeast : ""].filter(Boolean).map((x) => `<span class="bd g">${esc(x)}</span>`).join("") : "";
       let steps = "";
       if (sel) {
         const startRow = `<li class="step walk"><span class="ic">●</span><div><div class="st">${esc(nm(state.from))}</div>${ok ? `<div class="ss">${esc(t.leave)} ${S.fmt(sim.start)}</div>` : ""}</div></li>`;
@@ -601,7 +608,7 @@
       const warn = !ok ? (sim.ended.kind === "gap"
         ? `<div class="warn">⚠ ${esc(t.noTrainSoon)}. ${esc(t.nextTrainFrom)} ${esc(nm(stopById[sim.ended.stop]))}: <b>${S.fmt(sim.ended.next)}</b> (${esc(t.inMin)} ${mm(sim.ended.wait)} ${esc(t.min)}).</div>`
         : `<div class="warn">⚠ ${esc(t.noSvc)}. ${sim.ended.last != null ? esc(t.lastFrom) + " " + esc(nm(stopById[sim.ended.stop])) + ": " + S.fmt(sim.ended.last) + ". " : ""}${sim.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(sim.ended.first) + "." : ""}</div>`) : "";
-      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins"${ok ? "" : ' style="opacity:.55"'}>${ok ? mm(sim.total) : "~" + mm(r.totalMin)}<small>${esc(t.min)}</small></span>${ok ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}<div class="jbar">${bar}</div>${steps}</div>`;
+      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins"${ok ? "" : ' style="opacity:.55"'}>${ok ? mm(sim.total) : "~" + mm(r.totalMin)}<small>${esc(t.min)}</small></span>${r.access ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}<div class="jbar">${bar}</div>${steps}</div>`;
     }).join("");
     bindOpts(el);
     el.querySelectorAll(".card").forEach((c) => {
@@ -695,7 +702,7 @@
     [60, 400, 1200].forEach((ms) => setTimeout(refit, ms)); setTimeout(() => { settled = true; }, 1500);
     window.addEventListener("load", refit);
     if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize(); }).observe($("map"));
-    setInterval(() => { if (isNowMode() && state.results.length && !document.hidden) { const y = document.querySelector(".panel").scrollTop; prepare(); renderContent(); try { document.querySelector(".panel").scrollTop = y; } catch (e) {} } }, 60000);
+    setInterval(() => { if (isNowMode() && state.results.length && !document.hidden) { const y = document.querySelector("#scroll").scrollTop; prepare(); renderContent(); try { document.querySelector("#scroll").scrollTop = y; } catch (e) {} } }, 60000);
     save();
   }
   const hot = window.claude && window.claude.hot;

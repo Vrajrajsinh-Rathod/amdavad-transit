@@ -154,8 +154,13 @@
   const VARIANTS = [
     { key: "fastest",  modes: null,       boardPenalty: 0,  walkWeight: 1 },
     { key: "fewer",    modes: null,       boardPenalty: 10, walkWeight: 1 },
+    { key: "fewer2",   modes: null,       boardPenalty: 30, walkWeight: 1 },
     { key: "lesswalk", modes: null,       boardPenalty: 3,  walkWeight: 2.2 },
-    { key: "metro",    modes: ["metro"],  boardPenalty: 0,  walkWeight: 1 }
+    { key: "lesswalk2",modes: null,       boardPenalty: 6,  walkWeight: 5 },
+    { key: "metro",    modes: ["metro"],  boardPenalty: 0,  walkWeight: 1 },
+    { key: "metro2",   modes: ["metro"],  boardPenalty: 15, walkWeight: 1.8 },
+    { key: "brts",     modes: ["brts"],   boardPenalty: 0,  walkWeight: 1 },
+    { key: "brts2",    modes: ["brts"],   boardPenalty: 12, walkWeight: 2 }
   ];
 
   function plan(data, from, to) {
@@ -167,7 +172,7 @@
     out.sort((a, b) => a.totalMin - b.totalMin);
     const hasTransit = out.some((r) => r.legs.some((l) => l.type === "ride"));
     const keep = out.filter((r) => !(hasTransit && r.sig === "w" && r.totalMin > 30));
-    return keep.slice(0, 3);
+    return keep.slice(0, 5);
   }
 
   // Walk access/egress options plus "auto / cab / own bike to the station" options.

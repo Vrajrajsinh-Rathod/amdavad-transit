@@ -159,11 +159,13 @@ button{font:inherit;color:inherit}
       details.about summary{cursor:pointer;color:var(--text);font-weight:600}
       details.about p{margin:8px 0}
     </style>
+    <div class="scroll" id="scroll">
     <main class="content" id="results" aria-live="polite"></main>
     <details class="about" id="about">
       <summary id="tAbout">Pilot data and assumptions</summary>
       <div id="aboutBody"></div>
     </details>
+    </div>
   </aside>
 
   <section class="mapwrap" aria-label="Map">
@@ -203,9 +205,9 @@ button{font:inherit;color:inherit}
 </div></div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="data.js?v=10"></script>
-<script src="router.js?v=15"></script>
+<script src="router.js?v=16"></script>
 <script src="sched.js?v=13"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 <style>
 #map{z-index:0;touch-action:auto;cursor:auto;font-family:inherit}
 .dot.me{background:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}.dot.addr{background:var(--muted);border-radius:3px}
@@ -385,6 +387,20 @@ body{background:var(--bg);color:var(--text);font-weight:500}
   .panel.compact .hero::after{height:14px;bottom:-12px;background-size:auto 14px}
   .panel.compact .search{padding-top:16px!important}
   .panel.compact .field input{font-size:16px}
+}
+</style>
+<style>
+/* fixed header + search, scrolling results */
+.panel{overflow:hidden!important}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.content{padding-bottom:28px}
+.hero{border-radius:0!important;margin-top:0!important}
+.search{position:relative;z-index:6}
+@media (max-width:860px){
+  .grab{background:linear-gradient(135deg,#7B1E2B,#8c2828)!important;border-radius:0!important;position:relative;padding:10px 0 2px}
+  .hero{padding:2px 16px 12px!important}
+  .panel.compact .hero{padding:0 14px 8px!important}
+  .scroll{padding-bottom:env(safe-area-inset-bottom)}
 }
 </style>
 </body>
