@@ -187,7 +187,7 @@ button{font:inherit;color:inherit}
 <script src="data.js?v=5"></script>
 <script src="router.js?v=5"></script>
 <script src="sched.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <style>
 #map{z-index:0;touch-action:auto;cursor:auto;font-family:inherit}
 .dot.me{background:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}.dot.addr{background:var(--muted);border-radius:3px}
@@ -242,6 +242,12 @@ button{font:inherit;color:inherit}
 .nt{display:flex;align-items:center;gap:6px;margin:2px 0}.nt i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}.nt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nt b{font-variant-numeric:tabular-nums}
 .leaflet-tile-pane{filter:saturate(.8) brightness(1.04)}
 @media (prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.65) brightness(.88) contrast(.95)}.leaflet-container{background:#1b1f27}}
+.dot.saved{background:#f5b301;border-radius:3px}
+.star{width:26px;height:26px;border-radius:50%;background:#fff;color:#f5a000;border:1.5px solid #f3d17a;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+.lpop .save{display:flex;gap:6px;margin:8px 0 0}
+.lpop .save input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--panel);color:var(--text);font:inherit;font-size:13px}
+.lpop .save button{flex:0 0 auto}
+.lpop .row+.row{margin-top:6px}
 </style>
 </body>
 </html>

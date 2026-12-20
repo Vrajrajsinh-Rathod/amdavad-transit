@@ -16,6 +16,7 @@
       setFrom: "From here", setTo: "To here", pin: "Dropped pin", board: "Board at", getOff: "Get off at", arrive: "Arrive at", startAt: "Start at", showStops: "Show stops",
       kMetro: "Metro", kBrts: "BRTS", kPlace: "Place", blue: "Blue", red: "Red", yellow: "Yellow", violet: "Violet", brtsChip: "BRTS",
       badge: "Illustrated map · not to scale",
+      kSaved: "Saved", savePh: "Name this place, e.g. Gopi shop", saveBtn: "⭐ Save", delBtn: "🗑 Remove", savedOk: "Saved. You can now search it by name.", savedHint: "Saved places",
       leave: "Leave", now: "Now", leaveAt: "Leave at", arriveAt: "Arrive", trainAt: "Train", nextTrains: "Next trains", towards: "towards", noMore: "no more today",
       sFastest: "Fastest", sCheapest: "Cheapest", sFewest: "Fewest changes", sLeast: "Least walking", free: "Free", approx: "approx.",
       tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
@@ -53,7 +54,9 @@
   ];
 
   /* ---------- state ---------- */
-  const state = { when: null, tab: "transit", sort: "fastest", roadSel: null, me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
+  const loadSaved = () => { try { return JSON.parse(localStorage.getItem("amd-saved") || "[]").filter((x) => x && x.name && isFinite(x.lat) && isFinite(x.lon)); } catch (e) { return []; } };
+  const persistSaved = () => { try { localStorage.setItem("amd-saved", JSON.stringify(state.saved)); } catch (e) {} };
+  const state = { saved: loadSaved(), when: null, tab: "transit", sort: "fastest", roadSel: null, me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
   const LXc = {}; const LX = () => LXc[state.lang] || (LXc[state.lang] = Object.assign({}, T.en, T[state.lang]));
   const nm = (o) => (state.lang === "gu" && o.gu ? o.gu : o.name);
   const rname = (r) => (state.lang === "gu" && r.gu ? r.gu : r.name);
@@ -73,15 +76,16 @@
     .concat(D.stops.filter((s) => s.mode === "brts").map((s) => Object.assign({ kind: "brts" }, s)));
   function search(q) {
     q = q.trim().toLowerCase();
-    if (!q) return INDEX.filter((x) => x.kind === "place").slice(0, 8);
+    const savedIdx = state.saved.map((x) => Object.assign({ kind: "saved" }, x));
+    if (!q) return savedIdx.slice(0, 4).concat(INDEX.filter((x) => x.kind === "place")).slice(0, 8);
     const sc = [];
-    INDEX.forEach((x) => {
+    savedIdx.concat(INDEX).forEach((x) => {
       const a = x.name.toLowerCase(), b = x.gu || "";
       let s = -1;
       if (a.startsWith(q) || b.startsWith(q)) s = 0;
       else if (a.split(/\s+/).some((w) => w.startsWith(q))) s = 1;
       else if (a.includes(q) || b.includes(q)) s = 2;
-      if (s >= 0) sc.push([s + (x.kind === "place" ? -0.5 : 0), x]);
+      if (s >= 0) sc.push([s + (x.kind === "place" ? -0.5 : x.kind === "saved" ? -1 : 0), x]);
     });
     return sc.sort((p, q2) => p[0] - q2[0]).slice(0, 8).map((p) => p[1]);
   }
@@ -92,7 +96,7 @@
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
   }).addTo(map);
-  const G = { net: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), poi: L.layerGroup().addTo(map), pins: L.layerGroup().addTo(map), me: L.layerGroup().addTo(map) };
+  const G = { net: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), poi: L.layerGroup().addTo(map), pins: L.layerGroup().addTo(map), me: L.layerGroup().addTo(map), saved: L.layerGroup().addTo(map) };
   const ll = (p) => [p.lat, p.lon];
   const cv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
   const lineColor = (rid) => (routeById[rid].mode === "metro" ? cv("--" + rid) : routeById[rid].color);
@@ -196,6 +200,13 @@
       if (state.me.accuracy) L.circle([state.me.lat, state.me.lon], { radius: Math.min(state.me.accuracy, 800), color: cv("--blue"), weight: 1, fillOpacity: 0.12, interactive: false }).addTo(G.me);
       L.marker([state.me.lat, state.me.lon], { icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="me"></div>' }), interactive: false, keyboard: false }).addTo(G.me);
     }
+    // saved places
+    state.saved.forEach((p) => {
+      const mk = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", iconSize: [26, 26], iconAnchor: [13, 13], html: '<div class="star">★</div>' }), keyboard: false });
+      if (zoom >= 13) mk.bindTooltip(esc(p.name), { permanent: true, direction: "right", offset: [12, 0], className: "stl poit" });
+      mk.on("click", (e) => { L.DomEvent.stopPropagation(e); openPopup({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, saved: true }, [p.lat, p.lon]); });
+      mk.addTo(G.saved);
+    });
     // draggable pins
     [["from", state.from], ["to", state.to]].forEach(([k, p]) => {
       if (!p) return;
@@ -220,8 +231,15 @@
   }
   function openPopup(target, at) {
     const box = document.createElement("div"); box.className = "lpop";
-    box.innerHTML = `<b>${esc(nm(target))}</b>${nextTrainsHtml(target.id)}<div class="row"><button type="button" class="go" data-a="from">${esc(LX().setFrom)}</button><button type="button" data-a="to">${esc(LX().setTo)}</button></div>`;
-    box.querySelectorAll("button").forEach((b) => (b.onclick = () => { map.closePopup(); setPoint(b.dataset.a, target); }));
+    const isStop = target.id && stopById[target.id];
+    const extra = target.saved ? `<div class="row"><button type="button" data-a="del">${esc(LX().delBtn)}</button></div>` : isStop ? "" : `<div class="save"><input class="sv" maxlength="60" placeholder="${esc(LX().savePh)}"><button type="button" data-a="save">${esc(LX().saveBtn)}</button></div>`;
+    box.innerHTML = `<b>${esc(nm(target))}</b>${nextTrainsHtml(target.id)}<div class="row"><button type="button" class="go" data-a="from">${esc(LX().setFrom)}</button><button type="button" data-a="to">${esc(LX().setTo)}</button></div>${extra}`;
+    box.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === "save") { const nmv = (box.querySelector(".sv").value || "").trim(); if (!nmv) { box.querySelector(".sv").focus(); return; }
+        state.saved.push({ id: "sv" + Date.now(), name: nmv.slice(0, 60), lat: target.lat, lon: target.lon }); persistSaved(); map.closePopup(); toast(LX().savedOk); draw(); return; }
+      if (a === "del") { state.saved = state.saved.filter((x) => x.id !== target.id); persistSaved(); map.closePopup(); draw(); return; }
+      map.closePopup(); setPoint(a, target); }));
     L.popup({ closeButton: false, offset: [0, -6], className: "lp" }).setLatLng(at).setContent(box).openOn(map);
   }
   const closePopup = () => map.closePopup();
@@ -253,8 +271,8 @@
     const items = sugItems[k];
     sugs[k].style.top = (k === "from" ? 62 : 112) + "px";
     sugs[k].innerHTML = items.map((x, i) => {
-      const dot = x.kind === "metro" ? x.line : x.kind === "brts" ? "brts" : x.kind === "me" ? "me" : x.kind === "addr" ? "addr" : "lm";
-      const kn = x.kind === "metro" ? LX().kMetro : x.kind === "brts" ? LX().kBrts : x.kind === "place" ? LX().kPlace : x.kind === "addr" ? LX().addr : "";
+      const dot = x.kind === "metro" ? x.line : x.kind === "brts" ? "brts" : x.kind === "me" ? "me" : x.kind === "addr" ? "addr" : x.kind === "saved" ? "saved" : "lm";
+      const kn = x.kind === "metro" ? LX().kMetro : x.kind === "brts" ? LX().kBrts : x.kind === "place" ? LX().kPlace : x.kind === "addr" ? LX().addr : x.kind === "saved" ? LX().kSaved : "";
       return `<li role="option" data-i="${i}" aria-selected="${i === sugIdx[k]}"><span class="dot ${dot}"></span><span>${esc(x.kind === "me" ? LX().myLoc : nm(x))}</span><span class="k">${esc(kn)}</span></li>`;
     }).join("") + (searching ? `<li class="srch" aria-disabled="true">${esc(LX().searching)}</li>` : "");
     sugs[k].hidden = !items.length && !searching; inputs[k].setAttribute("aria-expanded", String(!sugs[k].hidden));
@@ -270,20 +288,23 @@
     if (q.length >= 3) addrTimer = setTimeout(() => addrSearch(k, q), 650);
   }
   async function addrSearch(k, q) {
-    const my = ++addrSeq;
-    try {
-      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&bounded=1&addressdetails=1&namedetails=1&viewbox=72.35,23.30,72.80,22.85&q=" + encodeURIComponent(q);
-      const r = await fetch(url); const j = await r.json();
-      if (my !== addrSeq || inputs[k].value.trim() !== q) return;
-      const extra = j.map((x) => {
-        const ad = x.address || {}, nmx = (x.namedetails && (x.namedetails["name:en"] || x.namedetails.name)) || x.name || "";
-        const area = ad.suburb || ad.neighbourhood || ad.city_district || ad.road || "";
-        const label = [nmx || ad.road, area].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || x.display_name.split(",").slice(0, 2).join(",");
-        return { kind: "addr", name: label, gu: "", lat: parseFloat(x.lat), lon: parseFloat(x.lon) };
-      });
-      sugItems[k] = sugItems[k].filter((x) => x.kind !== "addr").concat(extra);
-      renderSug(k, false);
-    } catch (e) { if (my === addrSeq) renderSug(k, false); }
+    const my = ++addrSeq, bb = "72.35,22.85,72.80,23.30";
+    const nomi = fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&bounded=1&addressdetails=1&namedetails=1&viewbox=72.35,23.30,72.80,22.85&q=" + encodeURIComponent(q)).then((r) => r.json())
+      .then((j) => j.map((x) => { const ad = x.address || {}, n0 = (x.namedetails && (x.namedetails["name:en"] || x.namedetails.name)) || x.name || "", area = ad.suburb || ad.neighbourhood || ad.city_district || ad.road || "";
+        return { name: [n0 || ad.road, area].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || x.display_name.split(",").slice(0, 2).join(","), lat: parseFloat(x.lat), lon: parseFloat(x.lon) }; })).catch(() => []);
+    const phot = fetch("https://photon.komoot.io/api/?limit=6&lat=23.03&lon=72.58&bbox=" + bb + "&q=" + encodeURIComponent(q)).then((r) => r.json())
+      .then((j) => (j.features || []).map((f) => { const p = f.properties || {}, area = p.suburb || p.district || p.street || "";
+        return { name: [p.name || p.street, area].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", "), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })).catch(() => []);
+    const [n1, p1] = await Promise.all([nomi, phot]);
+    if (my !== addrSeq || inputs[k].value.trim() !== q) return;
+    const seen = [], extra = [];
+    n1.concat(p1).forEach((x) => {
+      if (!x.name || !isFinite(x.lat) || x.lat < 22.85 || x.lat > 23.30 || x.lon < 72.35 || x.lon > 72.80) return;
+      if (seen.some((y) => y.name.toLowerCase() === x.name.toLowerCase() || R.km(y, x) < 0.06)) return;
+      seen.push(x); extra.push({ kind: "addr", name: x.name, gu: "", lat: x.lat, lon: x.lon });
+    });
+    sugItems[k] = sugItems[k].filter((x) => x.kind !== "addr").concat(extra.slice(0, 8));
+    renderSug(k, false);
   }
   function choose(k, x) { addrSeq++; clearTimeout(addrTimer); hideSug(); if (x.kind === "me") { locate(); return; } setPoint(k, toPt(x)); if (k === "from" && !state.to) inputs.to.focus(); }
   ["from", "to"].forEach((k) => {
