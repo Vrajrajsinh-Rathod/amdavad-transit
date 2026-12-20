@@ -47,7 +47,7 @@
   const ABOUT = [
     "This is a pilot. All four Metro lines are included (Blue, Red, Yellow to Gandhinagar, Violet to GIFT City). Station order follows public line pages and coordinates come from Wikidata (Dec 2026); Yellow and Violet order is inferred from positions.",
     "BRTS shows only a few key stops on routes 1, 2, 3, 6, 14, 15 and 18. Ten were matched to OpenStreetMap place names; Delhi Darwaja, Camp Hanuman, Geeta Mandir and Kalupur (BRTS) are still estimates. AMTS buses are not included.",
-    "Map: OpenStreetMap contributors and CARTO. Metro station positions come from Wikidata. Walking, cycling and driving routes follow real roads (OpenStreetMap routing).",
+    "Map: OpenStreetMap contributors. Metro station positions come from Wikidata. Walking, cycling and driving routes follow real roads (OpenStreetMap routing).",
     "Metro times: Yellow and Violet use the exact trip times in GMRC's timetable (effective 18 May 2026), with stations between timing points interpolated. Blue and Red are generated from GMRC's published first and last trains and frequencies, so single trains may differ slightly. BRTS has no timetable here, only an average wait. No live arrivals or delays.",
     "Costs: Metro token fare is by number of stations from a public fare table, so check GMRC. BRTS, auto, cab, bike and car costs are rough estimates. Check official sources (GMRC, Janmarg, AMTS) before travelling."
   ];
