@@ -88,10 +88,9 @@
 
   /* ---------- map (Leaflet + OpenStreetMap tiles) ---------- */
   const map = L.map("map", { zoomControl: false, minZoom: 9, maxZoom: 19, tap: true }).setView(D.center, 12);
-  const dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/" + (dark ? "dark_all" : "rastertiles/voyager") + "/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd", maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
   }).addTo(map);
   const G = { net: L.layerGroup().addTo(map), route: L.layerGroup().addTo(map), poi: L.layerGroup().addTo(map), pins: L.layerGroup().addTo(map), me: L.layerGroup().addTo(map) };
   const ll = (p) => [p.lat, p.lon];
