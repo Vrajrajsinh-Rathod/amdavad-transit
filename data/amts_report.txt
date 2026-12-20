@@ -1,0 +1,5 @@
+Bus route relations in Ahmedabad area: 5
+Tagged AMTS: 2 (with 5+ stops: 0)
+Other bus routes (e.g. BRTS): 3
+Stops listed on AMTS routes: 0
+ok https://overpass-api.de/api/interpreter
