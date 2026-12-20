@@ -59,6 +59,23 @@
   const loadSaved = () => { try { return JSON.parse(localStorage.getItem("amd-saved") || "[]").filter((x) => x && x.name && isFinite(x.lat) && isFinite(x.lon)); } catch (e) { return []; } };
   const persistSaved = () => { try { localStorage.setItem("amd-saved", JSON.stringify(state.saved)); } catch (e) {} };
   const state = { saved: loadSaved(), when: null, whenDay: 0, arriveBy: null, tab: "transit", sort: "fastest", roadSel: null, me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
+
+  const NEWT = {
+    en: { sSettings: "Settings", sTheme: "Theme", sAuto: "Auto", sLight: "Light", sDark: "Dark", sText: "Text size", sNormal: "Normal", sLarge: "Large", sXL: "Extra large", sHC: "High contrast", sOff: "Off", sOn: "On", sLang: "Language", sDone: "Done",
+      pHome: "Home", pWork: "Work", pSetHome: "Set Home", pSetWork: "Set Work", pEdit: "Change", myPlaces: "My places", recentH: "Recent trips", pickFor: "Search or tap the map to choose", cancel: "Cancel", pSaved: "saved", saveTime: "Saved time", wkdays: "weekdays",
+      nextH: "Next trains near you", nrStation: "Nearest station", walkTo: "walk", leaveIn: "leave in", leaveNow: "leave now", noTrainNow: "no more trains today", setHint: "Set Home or Work to see the next trains from the station nearest to it.", near: "Near", nearMe: "Near you", toward: "toward", dayEnd: "No more trains today",
+      shareB: "Share", remindB: "Remind me", uberB: "Open in Uber ↗", uberLast: "Cab for the last stretch ↗", copied: "Copied to clipboard", remindDone: "Reminder file ready: open it to add it to your calendar", fMetro: "Metro",
+      stLines: "Lines", stNearby: "Nearby", stBoard: "Board toward" },
+    gu: { sSettings: "સેટિંગ્સ", sTheme: "થીમ", sAuto: "ઓટો", sLight: "લાઇટ", sDark: "ડાર્ક", sText: "અક્ષરનું કદ", sNormal: "સામાન્ય", sLarge: "મોટું", sXL: "ખૂબ મોટું", sHC: "ઊંચો કોન્ટ્રાસ્ટ", sOff: "બંધ", sOn: "ચાલુ", sLang: "ભાષા", sDone: "થઈ ગયું",
+      pHome: "ઘર", pWork: "ઓફિસ", pSetHome: "ઘર સેટ કરો", pSetWork: "ઓફિસ સેટ કરો", pEdit: "બદલો", myPlaces: "મારાં સ્થળ", recentH: "તાજેતરની મુસાફરી", pickFor: "શોધો અથવા નકશા પર ટૅપ કરો", cancel: "રદ કરો", pSaved: "સાચવ્યું",
+      nextH: "તમારી નજીક આગલી ટ્રેન", nrStation: "નજીકનું સ્ટેશન", walkTo: "ચાલવું", leaveIn: "નીકળો", noTrainNow: "આજે વધુ ટ્રેન નથી", near: "નજીક", nearMe: "તમારી નજીક", toward: "તરફ",
+      shareB: "શેર કરો", remindB: "યાદ અપાવો", uberB: "Uber માં ખોલો ↗", fMetro: "મેટ્રો", stLines: "લાઇન", stNearby: "નજીકમાં" },
+    hi: { sSettings: "सेटिंग्स", sTheme: "थीम", sAuto: "ऑटो", sLight: "लाइट", sDark: "डार्क", sText: "अक्षर का आकार", sNormal: "सामान्य", sLarge: "बड़ा", sXL: "बहुत बड़ा", sHC: "हाई कंट्रास्ट", sOff: "बंद", sOn: "चालू", sLang: "भाषा", sDone: "हो गया",
+      pHome: "घर", pWork: "ऑफ़िस", pSetHome: "घर सेट करें", pSetWork: "ऑफ़िस सेट करें", pEdit: "बदलें", myPlaces: "मेरी जगहें", recentH: "हाल की यात्राएँ", pickFor: "खोजें या नक़्शे पर टैप करें", cancel: "रद्द करें", pSaved: "सेव हुआ",
+      nextH: "आपके पास अगली ट्रेनें", nrStation: "सबसे पास का स्टेशन", walkTo: "पैदल", leaveIn: "निकलें", noTrainNow: "आज और ट्रेन नहीं", near: "पास", nearMe: "आपके पास", toward: "की ओर",
+      shareB: "शेयर करें", remindB: "याद दिलाएँ", uberB: "Uber में खोलें ↗", fMetro: "मेट्रो", stLines: "लाइनें", stNearby: "आसपास" }
+  };
+  Object.keys(NEWT).forEach((l) => { if (T[l]) Object.assign(T[l], NEWT[l]); });
   const LXc = {}; const LX = () => LXc[state.lang] || (LXc[state.lang] = Object.assign({}, T.en, T[state.lang]));
   const nm = (o) => (state.lang === "gu" && o.gu ? o.gu : o.name);
   const rname = (r) => (state.lang === "gu" && r.gu ? r.gu : r.name);
@@ -252,11 +269,12 @@
     const box = document.createElement("div"); box.className = "lpop";
     const isStop = target.id && stopById[target.id];
     const extra = target.saved ? `<div class="row"><button type="button" data-a="del">${esc(LX().delBtn)}</button></div>` : isStop ? "" : `<div class="save"><input class="sv" maxlength="60" placeholder="${esc(LX().savePh)}"><button type="button" data-a="save">${esc(LX().saveBtn)}</button></div>`;
-    box.innerHTML = `<b>${esc(nm(target))}</b>${nextTrainsHtml(target.id)}<div class="row"><button type="button" class="go" data-a="from">${esc(LX().setFrom)}</button><button type="button" data-a="to">${esc(LX().setTo)}</button></div>${extra}`;
+    box.innerHTML = `<b>${esc(nm(target))}</b>${isStop ? stationInfoHtml(target.id) : ""}${nextTrainsHtml(target.id)}<div class="row"><button type="button" class="go" data-a="from">${esc(LX().setFrom)}</button><button type="button" data-a="to">${esc(LX().setTo)}</button></div><div class="row"><button type="button" data-a="home">🏠 ${esc(LX().pSetHome)}</button><button type="button" data-a="work">💼 ${esc(LX().pSetWork)}</button></div>${extra}`;
     box.querySelectorAll("button").forEach((b) => (b.onclick = () => {
       const a = b.dataset.a;
       if (a === "save") { const nmv = (box.querySelector(".sv").value || "").trim(); if (!nmv) { box.querySelector(".sv").focus(); return; }
         state.saved.push({ id: "sv" + Date.now(), name: nmv.slice(0, 60), lat: target.lat, lon: target.lon }); persistSaved(); map.closePopup(); toast(LX().savedOk); draw(); return; }
+      if (a === "home" || a === "work") { map.closePopup(); if (inArea(target)) assignPlace(a, target); return; }
       if (a === "del") { state.saved = state.saved.filter((x) => x.id !== target.id); persistSaved(); map.closePopup(); draw(); return; }
       map.closePopup(); setPoint(a, target); }));
     L.popup({ closeButton: false, offset: [0, -6], className: "lp" }).setLatLng(at).setContent(box).openOn(map);
@@ -348,7 +366,7 @@
     if (!list.length) toast("Not found on the map. Tap the map to drop a pin and save it.");
     renderSug(k, false);
   }
-  function choose(k, x) { addrSeq++; clearTimeout(addrTimer); if (x.kind === "more") { webSearch(k, x.q); return; } hideSug(); if (x.kind === "me") { locate(); return; } setPoint(k, toPt(x)); if (k === "from" && !state.to) inputs.to.focus(); }
+  function choose(k, x) { addrSeq++; clearTimeout(addrTimer); if (x.kind === "more") { webSearch(k, x.q); return; } hideSug(); if (x.kind === "me") { locate(); return; } const wasAssign = !!state.assign; setPoint(k, toPt(x)); if (k === "from" && !state.to && !wasAssign) inputs.to.focus(); }
   ["from", "to"].forEach((k) => {
     const el = inputs[k];
     el.addEventListener("focus", () => showSug(k));
@@ -364,7 +382,7 @@
   $("clrFrom").onclick = () => { setPoint("from", null); inputs.from.focus(); };
   $("clrTo").onclick = () => { setPoint("to", null); inputs.to.focus(); };
   $("swap").onclick = () => { const a = state.from; state.from = state.to; state.to = a; syncInputs(); replan(true); };
-  function setPoint(k, pt) { if (!inArea(pt)) { showRegion(); return; } state[k] = pt; state.focus = null; renderChips(); syncInputs(); replan(true); }
+  function setPoint(k, pt) { if (!inArea(pt)) { showRegion(); return; } if (state.assign) { assignPlace(state.assign, pt); return; } state[k] = pt; state.focus = null; renderChips(); syncInputs(); replan(true); }
   function syncInputs() {
     inputs.from.value = state.from ? nm(state.from) : ""; inputs.to.value = state.to ? nm(state.to) : "";
     $("clrFrom").hidden = !state.from; $("clrTo").hidden = !state.to;
@@ -438,6 +456,7 @@
   function applyTime(o) {
     if (o.now) { state.when = null; state.arriveBy = null; state.whenDay = 0; }
     else { state.whenDay = o.day || 0; state.arriveBy = o.arrive ? o.min : null; state.when = o.min; }
+    rememberCommute(o);
     if (state.results.length) prepare(); closeTimeSheet(); renderContent(); draw();
   }
   let tsMode = "leave";
@@ -501,7 +520,7 @@
   function replan(fit) {
     state.results = []; state.sel = 0; state.open = {}; state.roadSel = null;
     if (state.from && state.to) {
-      state.results = R.planAll(D, state.from, state.to); prepare();
+      state.results = R.planAll(D, state.from, state.to); prepare(); pushRecent();
       ["foot", "bike", "car"].forEach((p) => road(p));
       if (state.tab !== "transit") state.roadSel = roadCache[rKey(PROF[state.tab])] || null;
     }
@@ -533,6 +552,7 @@
     }).join("");
     const places = D.landmarks.slice(0, 10).map((l, i) => `<button type="button" class="place" data-p="${i}"><span aria-hidden="true">${l.icon}</span>${esc(nm(l))}</button>`).join("");
     return `<div class="welcome"><span class="big" aria-hidden="true">🚇</span><div><b>${esc(t.whereTo)}</b><span>${esc(state.from || state.to ? (state.from ? t.pickTo : t.pickFrom) : t.welcomeS)}</span></div></div>
+      ${myPlacesHtml()}${nextCardsHtml()}${recentHtml()}
       <div class="h2">${esc(t.popular)}</div><div class="places">${places}</div>
       <div class="h2">${esc(t.tryTrip)}</div><div class="trips">${trip}</div>
       <div class="h2">${esc(t.linesH)}</div><div class="lines">${lines}</div>`;
@@ -571,7 +591,7 @@
       <div class="times"><b>${S.fmt(st)}</b> → <b>${S.fmt(st + mi.min)}</b></div>
       <div class="meta"><span>${esc(fmtDist(mi.km))}</span><span>· ${esc(costTxt(mi.cost))}</span></div>
       <div class="note">${esc(mi.note)}${mi.est ? " " + esc(t.roadFail) : ""}</div>
-      <a class="gm" href="${gmUrl(state.from, state.to).replace("travelmode=transit", "travelmode=" + gm)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a></div>`;
+      <div class="acts"><button type="button" data-mshare="1">⤴ ${esc(t.shareB)}</button>${tab === "auto" || tab === "cab" ? `<a href="${uberUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.uberB)}</a>` : ""}<a class="gm" href="${gmUrl(state.from, state.to).replace("travelmode=transit", "travelmode=" + gm)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a></div></div>`;
   }
   function renderContent() {
     const el = $("results"), t = LX();
@@ -580,11 +600,18 @@
       el.querySelectorAll(".trip").forEach((b) => (b.onclick = () => { const p = trips()[+b.dataset.t]; state.from = toPt(p[0]); state.to = toPt(p[1]); syncInputs(); replan(true); }));
       el.querySelectorAll(".place").forEach((b) => (b.onclick = () => { const l = D.landmarks[+b.dataset.p]; setPoint(state.from ? "to" : "from", toPt(l)); }));
       el.querySelectorAll(".lcard").forEach((b) => (b.onclick = () => focusLine(b.dataset.line)));
+      bindWelcome(el);
       return;
     }
     if (R.km(state.from, state.to) < 0.05) { el.innerHTML = `<p class="hint">${esc(t.already)}</p>`; return; }
     const head = optsHtml();
-    if (state.tab !== "transit") { el.innerHTML = head + modeCard(state.tab); bindOpts(el); return; }
+    if (state.tab !== "transit") {
+      el.innerHTML = head + modeCard(state.tab); bindOpts(el);
+      const ms = el.querySelector("[data-mshare]");
+      if (ms) ms.onclick = () => { const mi = modeInfo(state.tab); if (!mi) return; const st = state.arriveBy != null ? state.arriveBy - mi.min : startMin();
+        shareTrip(`${shareName(state.from)} → ${shareName(state.to)}\n${tabIcon[state.tab]} ${LX()["t" + state.tab[0].toUpperCase() + state.tab.slice(1)]} ${mm(mi.min)} ${LX().min} · ${fmtDist(mi.km)} · ${costTxt(mi.cost)}\n${S.fmt(st)} → ${S.fmt(st + mi.min)}`); };
+      return;
+    }
     if (!state.results.length) { el.innerHTML = head + `<p class="hint">${esc(t.noTransitHelp)}</p>`; bindOpts(el); return; }
     const anyOk = state.results.some((r) => r.sim.ok && r.legs.some((l) => l.type === "ride"));
     let banner = "";
@@ -628,20 +655,26 @@
         }).join("");
         const endRow = `<li class="step walk"><span class="ic" style="background:var(--red);color:#fff">⚑</span><div><div class="st">${esc(nm(state.to))}</div>${ok ? `<div class="ss">${esc(t.arriveAt)} ${S.fmt(sim.arr)}</div>` : ""}</div></li>`;
         const fareLine = (r.fare.any ? `<div class="note">${esc(t.fareNote)}</div>` : "") + (r.fare.drive ? `<div class="note">${esc(t.driveNote)}</div>` : "");
-        steps = `<ol class="steps">${startRow}${body}${endRow}</ol><a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a>${fareLine}<div class="note">${esc(t.sched)}</div>`;
+        const lastLeg = r.legs[r.legs.length - 1], lastRide = [...r.legs].reverse().find((l) => l.type === "ride");
+        const cabLast = ok && lastLeg && lastLeg.type === "walk" && lastLeg.km > 1 && lastRide ? `<a href="${uberUrl(stopById[lastRide.to], state.to)}" target="_blank" rel="noopener">${esc(t.uberLast)}</a>` : "";
+        steps = `<ol class="steps">${startRow}${body}${endRow}</ol><div class="acts">${ok ? `<button type="button" data-share="${i}">⤴ ${esc(t.shareB)}</button><button type="button" data-remind="${i}">🔔 ${esc(t.remindB)}</button>` : ""}${cabLast}<a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a></div>${fareLine}<div class="note">${esc(t.sched)}</div>`;
       }
+      const fp = []; if (r.fare.metro) fp.push(`${t.fMetro} ${rs(r.fare.metro)}`); if (r.fare.brts) fp.push(`BRTS ~${rs(r.fare.brts)}`); if (r.fare.drive) fp.push(`${vehName(r.access || "auto")} ~${rs(r.fare.drive)}`);
+      const fareParts = fp.length > 1 ? `<div class="fb">${esc(fp.join(" + "))}</div>` : "";
       const fareChip = r.fare.any ? `<span class="fare">${rs(r.fare.total)}</span>` : `<span class="fare">${esc(t.free)}</span>`;
       const early = ok && state.arriveBy != null && state.arriveBy - sim.arr > 20 ? `<div class="warn">⏱ ${esc(t.earlyA)} ${hmLen(state.arriveBy - sim.arr)} ${esc(t.earlyB)}</div>` : "";
       const warn = !ok ? (sim.ended.kind === "gap"
         ? `<div class="warn">⚠ ${esc(t.noTrainSoon)}. ${esc(t.nextTrainFrom)} ${esc(nm(stopById[sim.ended.stop]))}: <b>${S.fmt(sim.ended.next)}</b> (${esc(t.inMin)} ${mm(sim.ended.wait)} ${esc(t.min)}).</div>`
         : `<div class="warn">⚠ ${esc(t.noSvc)}. ${sim.ended.last != null ? esc(t.lastFrom) + " " + esc(nm(stopById[sim.ended.stop])) + ": " + S.fmt(sim.ended.last) + ". " : ""}${sim.ended.first != null ? esc(t.firstTom) + ": " + S.fmt(sim.ended.first) + "." : ""}</div>`) : "";
-      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins"${ok ? "" : ' style="opacity:.55"'}>${ok ? mm(sim.total) : "~" + mm(r.totalMin)}<small>${esc(t.min)}</small></span>${r.access ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${warn}${early}<div class="jbar">${bar}</div>${steps}</div>`;
+      return `<div class="card${ok ? "" : " off"}" role="button" tabindex="0" aria-pressed="${sel}" data-i="${i}"><div class="ctop"><span class="mins"${ok ? "" : ' style="opacity:.55"'}>${ok ? mm(sim.total) : "~" + mm(r.totalMin)}<small>${esc(t.min)}</small></span>${r.access ? `<span class="tag">${esc(tagOf(r))}</span>` : ""}${fareChip}</div>${ok ? `<div class="times"><b>${S.fmt(sim.start)}</b> → <b>${S.fmt(sim.arr)}</b> ${badges}</div>` : ""}<div class="meta"><span>${esc(chg)}</span>${r.walkKm ? `<span>· 🚶 ${esc(fmtDist(r.walkKm))}</span>` : ""}</div>${fareParts}${warn}${early}<div class="jbar">${bar}</div>${steps}</div>`;
     }).join("");
     bindOpts(el);
     el.querySelectorAll(".card").forEach((c) => {
-      const go = (ev) => { if (ev && ev.target.closest("details,a")) return; if (+c.dataset.i === state.sel) return; state.sel = +c.dataset.i; fitRoute(); state.anim = true; renderContent(); draw(); };
+      const go = (ev) => { if (ev && ev.target.closest("details,a,button")) return; if (+c.dataset.i === state.sel) return; state.sel = +c.dataset.i; fitRoute(); state.anim = true; renderContent(); draw(); };
       c.addEventListener("click", go); c.addEventListener("keydown", (e) => { if (e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
     });
+    el.querySelectorAll("[data-share]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const r = state.results[+b.dataset.share]; if (r) shareTrip(tripText(r)); }));
+    el.querySelectorAll("[data-remind]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const r = state.results[+b.dataset.remind]; if (r) remindTrip(r); }));
     el.querySelectorAll("details.more").forEach((d) => d.addEventListener("toggle", () => { state.open[d.dataset.k] = d.open; }));
   }
 
@@ -669,10 +702,7 @@
     document.querySelectorAll(".langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
     renderChips(); syncInputs(); renderInstall();
   }
-  document.querySelectorAll(".langs button").forEach((b) => (b.onclick = () => {
-    state.lang = b.dataset.lang; try { localStorage.setItem("amd-lang", state.lang); } catch (e) {}
-    renderChrome(); renderContent(); draw(); save();
-  }));
+  document.querySelectorAll(".langs button").forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
 
   /* ---------- bottom sheet (phones) ---------- */
   const panel = document.querySelector(".panel"), grab = $("grab");
@@ -687,7 +717,7 @@
   function ensureSheet(min) { if (!isMobile()) return; const o = { peek: 0, half: 1, full: 2 }; if (o[sheetName] < o[min]) setSheet(min); }
   (function () {
     let y0 = 0, h0 = 0, moved = false, drag = false;
-    const start = (e) => { if (!isMobile()) return; drag = true; moved = false; y0 = e.clientY; h0 = panel.offsetHeight; panel.classList.add("drag"); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} };
+    const start = (e) => { if (!isMobile() || (e.target.closest && e.target.closest("button, a, input"))) return; drag = true; moved = false; y0 = e.clientY; h0 = panel.offsetHeight; panel.classList.add("drag"); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} };
     const move = (e) => { if (!drag) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true; const S2 = SNAP(); panel.style.height = Math.max(S2.peek - 20, Math.min(S2.full, h0 + dy)) + "px"; };
     const end = () => { if (!drag) return; drag = false; panel.classList.remove("drag");
       const S2 = SNAP(), h = panel.offsetHeight;
@@ -712,6 +742,218 @@
   $("install") && ($("install").onclick = async () => { if (deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; renderInstall(); } else toast(LX().installIos); });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").then((reg) => { try { reg.update(); } catch (e) {} }).catch(() => {});
 
+
+  /* ---------- prefs: settings, Home/Work, recent trips ---------- */
+  const PREF0 = { theme: "auto", fs: 1, hc: 0, home: null, work: null, recent: [], commute: {}, langDone: 0 };
+  let prefs = (() => { try { return Object.assign({}, PREF0, JSON.parse(localStorage.getItem("amd-prefs") || "{}")); } catch (e) { return Object.assign({}, PREF0); } })();
+  const savePrefs = () => { try { localStorage.setItem("amd-prefs", JSON.stringify(prefs)); } catch (e) {} };
+
+  // theme: the CSS has dark rules inside "prefers-color-scheme: dark" media blocks; the switch rewrites those blocks to always / never apply
+  const DARKRE = /\(\s*prefers-color-scheme:\s*dark\s*\)/;
+  const origMedia = new WeakMap();
+  function collectMedia() {      // style blocks parsed after this script are picked up too, so look again every time
+    const out = [];
+    for (const sh of document.styleSheets) {
+      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+      for (const r of rules) if (r.type === 4) { if (!origMedia.has(r) && DARKRE.test(r.media.mediaText)) origMedia.set(r, r.media.mediaText); if (origMedia.has(r)) out.push([r, origMedia.get(r)]); }
+    }
+    return out;
+  }
+  function applyTheme() {
+    collectMedia().forEach(([r, orig]) => { try { r.media.mediaText = prefs.theme === "dark" ? orig.replace(DARKRE, "(min-width: 0px)") : prefs.theme === "light" ? orig.replace(DARKRE, "(min-width: 1px) and (max-width: 0px)") : orig; } catch (e) {} });
+    const dk = prefs.theme === "dark" || (prefs.theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    const de = document.documentElement;
+    de.classList.toggle("dk", !!dk); de.classList.toggle("hc", !!prefs.hc); de.style.setProperty("--zm", String(prefs.fs || 1));
+    try { map.invalidateSize(); } catch (e) {}
+  }
+  function setLang(l) {
+    state.lang = l; try { localStorage.setItem("amd-lang", l); } catch (e) {}
+    renderChrome(); renderContent(); draw(); save(); renderSettings();
+  }
+  function renderSettings() {
+    const s = $("setsheet"); if (!s) return; const t = LX();
+    $("sTitle").textContent = t.sSettings;
+    s.querySelectorAll("[data-t]").forEach((e) => { if (t[e.dataset.t]) e.textContent = t[e.dataset.t]; });
+    s.querySelectorAll(".seg3").forEach((g) => g.querySelectorAll("button").forEach((b) => {
+      const k = g.dataset.k, cur = k === "lang" ? state.lang : String(prefs[k]);
+      b.setAttribute("aria-pressed", String(b.dataset.v === cur));
+    }));
+  }
+  function bindSettings() {
+    const s = $("setsheet"); if (!s) return;
+    $("gear").onclick = () => { renderSettings(); s.hidden = false; };
+    $("sDone").onclick = () => { s.hidden = true; };
+    s.addEventListener("click", (e) => { if (e.target === s) s.hidden = true; });
+    s.querySelectorAll(".seg3 button").forEach((b) => (b.onclick = () => {
+      const k = b.parentNode.dataset.k, v = b.dataset.v;
+      if (k === "lang") setLang(v); else { prefs[k] = k === "theme" ? v : +v; savePrefs(); applyTheme(); }
+      renderSettings();
+    }));
+    const lf = $("langfirst");
+    if (lf) lf.querySelectorAll("button").forEach((b) => (b.onclick = () => { prefs.langDone = 1; savePrefs(); setLang(b.dataset.v); lf.hidden = true; }));
+  }
+  function maybeFirstRun() {
+    let has = false; try { has = !!localStorage.getItem("amd-lang"); } catch (e) {}
+    if (!has && !prefs.langDone && $("langfirst")) $("langfirst").hidden = false;
+  }
+
+  // Home / Work
+  const near = (a, b, m) => !!(a && b) && R.km(a, b) * 1000 < m;
+  const placeName = (k) => LX()[k === "home" ? "pHome" : "pWork"];
+  const placePt = (k) => (prefs[k] ? { name: T.en[k === "home" ? "pHome" : "pWork"], gu: T.gu[k === "home" ? "pHome" : "pWork"], lat: prefs[k].lat, lon: prefs[k].lon, home: k === "home", work: k === "work" } : null);
+  function assignPlace(k, pt) {
+    prefs[k] = { lat: pt.lat, lon: pt.lon, addr: String(pt.name || "").slice(0, 60) }; savePrefs();
+    state.assign = null; hideSug(); renderChrome(); try { document.activeElement.blur(); } catch (e) {} toast(placeName(k) + " " + LX().pSaved); renderContent();
+  }
+  function startAssign(k) {
+    state.assign = k; state.from = state.from; ensureSheet("half");
+    inputs.from.value = ""; inputs.from.placeholder = LX().pickFor + " " + placeName(k); inputs.from.focus(); toast(LX().pickFor + " " + placeName(k)); renderContent();
+  }
+  function cancelAssign() { state.assign = null; syncInputs(); renderChrome(); renderContent(); }
+  function goTo(k) {
+    const p = placePt(k); if (!p) { startAssign(k); return; }
+    if (!state.from || near(state.from, p, 100)) state.from = state.me && inArea(state.me) ? { name: LX().myLoc, gu: T.gu.myLoc, lat: state.me.lat, lon: state.me.lon, me: true } : null;
+    state.to = p; syncInputs(); replan(true);
+    if (!state.from) { inputs.from.focus(); }
+  }
+  function commuteLabel(key) {
+    const c = prefs.commute[key]; if (!c) return "";
+    return (c.arrive ? LX().tsArrive : LX().leave) + " " + S.fmt(c.min) + " · " + LX().wkdays;
+  }
+  function applyCommute(key) {
+    const c = prefs.commute[key];
+    if (!c) { state.when = null; state.arriveBy = null; state.whenDay = 0; return; }
+    const nowMin = S.now().min, opts = dateOpts(); let pick = -1;
+    for (let i = 0; i < opts.length; i++) { const wk = opts[i].dow >= 1 && opts[i].dow <= 5; if (wk && (i > 0 || c.min > nowMin)) { pick = i; break; } }
+    if (pick < 0) { state.when = null; state.arriveBy = null; state.whenDay = 0; return; }
+    state.whenDay = pick; state.when = c.min; state.arriveBy = c.arrive ? c.min : null;
+  }
+  function tripPair(a, b) {
+    state.from = placePt(a); state.to = placePt(b); applyCommute(a + "2" + b); syncInputs(); replan(true);
+  }
+  function rememberCommute(o) {
+    if (!state.from || !state.to) return;
+    const h = placePt("home"), w = placePt("work"); if (!h || !w) return;
+    const key = near(state.from, h, 150) && near(state.to, w, 150) ? "home2work" : near(state.from, w, 150) && near(state.to, h, 150) ? "work2home" : null;
+    if (!key) return;
+    if (o.now) delete prefs.commute[key]; else { prefs.commute[key] = { min: o.min, arrive: !!o.arrive }; toast(LX().saveTime + ": " + commuteLabel(key)); }
+    savePrefs();
+  }
+  function pushRecent() {
+    if (!state.from || !state.to || state.from.me || state.from.home || state.to.home || state.from.work || state.to.work) return;
+    const q = (p) => ({ name: p.name, gu: p.gu, lat: p.lat, lon: p.lon });
+    const f = q(state.from), t = q(state.to);
+    prefs.recent = (prefs.recent || []).filter((x) => !(near(x.f, f, 60) && near(x.t, t, 60)));
+    prefs.recent.unshift({ f, t }); prefs.recent = prefs.recent.slice(0, 5); savePrefs();
+  }
+
+  // next trains near Home / Work / you
+  function nearestMetro(p, maxKm) {
+    let best = null, bd = 1e9; D.stops.forEach((s) => { if (s.mode !== "metro") return; const d = R.km(p, s); if (d < bd) { bd = d; best = s; } });
+    return best && bd <= maxKm ? { stop: best, km: bd } : null;
+  }
+  function nextCardHtml(title, icon, p) {
+    const t = LX(), m = nearestMetro(p, 3); if (!m) return "";
+    const day = S.dayType(S.now().dow), now = S.now().min, walk = R.walkMin(m.km), sid = m.stop.id, rows = [];
+    METRO.forEach((r) => [1, -1].forEach((dir) => {
+      const i = r.stops.indexOf(sid); if (i < 0 || (dir > 0 && i === r.stops.length - 1) || (dir < 0 && i === 0)) return;
+      const end = stopById[dir > 0 ? r.stops[r.stops.length - 1] : r.stops[0]];
+      const n = S.nextAt(r.id, sid, dir, now + walk + 1, day, 2);
+      const lv = n.length ? Math.max(0, Math.round(n[0] - now - walk)) : null;
+      rows.push(`<div class="nr"><span class="tw"><i style="background:var(--${r.id})"></i><span>${esc(t.toward)} ${esc(nm(end))}</span></span><span>${n.length ? `<b>${n.map(S.fmt).join(" · ")}</b><span class="lv">${lv === 0 ? esc(t.leaveNow) : esc(t.leaveIn) + " " + esc(hmLen(lv))}</span>` : `<span class="sub">${esc(t.noTrainNow)}</span>`}</span></div>`);
+    }));
+    return `<div class="nc"><h4>${icon} ${esc(title)} · ${esc(nm(m.stop))}</h4><div class="sub">${esc(fmtDist(m.km))} · ${mm(walk)} ${esc(t.min)} ${esc(t.walkTo)}</div>${rows.join("")}</div>`;
+  }
+  function nextCardsHtml() {
+    const t = LX(), cards = [];
+    if (state.me && inArea(state.me)) cards.push(nextCardHtml(t.nearMe, "📍", state.me));
+    ["home", "work"].forEach((k) => { const p = prefs[k]; if (p) cards.push(nextCardHtml(placeName(k), k === "home" ? "🏠" : "💼", p)); });
+    const body = cards.filter(Boolean).join("");
+    return `<div class="h2">${esc(t.nextH)}</div>${body || `<p class="hint">${esc(t.setHint)}</p>`}`;
+  }
+  function myPlacesHtml() {
+    const t = LX(), h = prefs.home, w = prefs.work;
+    const btn = (k, icon) => { const set = !!prefs[k];
+      return `<div class="mp"><button type="button" class="mpb${set ? " on" : ""}" data-go="${k}"><span aria-hidden="true">${icon}</span><span><b>${esc(placeName(k))}</b><small>${esc(set ? (prefs[k].addr || "") : t[k === "home" ? "pSetHome" : "pSetWork"])}</small></span></button>${set ? `<button type="button" class="mpe" data-edit="${k}" aria-label="${esc(t.pEdit)}">✎</button>` : ""}</div>`; };
+    const pair = h && w ? `<div class="mpair"><button type="button" data-pair="home2work">🏠 → 💼<small>${esc(commuteLabel("home2work"))}</small></button><button type="button" data-pair="work2home">💼 → 🏠<small>${esc(commuteLabel("work2home"))}</small></button></div>` : "";
+    const asg = state.assign ? `<div class="assign"><span>${esc(t.pickFor)} <b>${esc(placeName(state.assign))}</b></span><button type="button" data-cancel="1">${esc(t.cancel)}</button></div>` : "";
+    return `<div class="h2">${esc(t.myPlaces)}</div><div class="mps">${btn("home", "🏠")}${btn("work", "💼")}</div>${pair}${asg}`;
+  }
+  function recentHtml() {
+    const r = prefs.recent || []; if (!r.length) return "";
+    return `<div class="h2">${esc(LX().recentH)}</div><div class="trips">${r.map((x, i) => `<button type="button" class="trip" data-recent="${i}"><span class="tn">${esc(String(x.f.name).replace(" Railway Station", ""))} → ${esc(String(x.t.name).replace(" Railway Station", ""))}</span><span aria-hidden="true">›</span></button>`).join("")}</div>`;
+  }
+  function bindWelcome(el) {
+    el.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goTo(b.dataset.go)));
+    el.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => startAssign(b.dataset.edit)));
+    el.querySelectorAll("[data-pair]").forEach((b) => (b.onclick = () => { const [x, y] = b.dataset.pair.split("2"); tripPair(x, y); }));
+    el.querySelectorAll("[data-recent]").forEach((b) => (b.onclick = () => { const x = prefs.recent[+b.dataset.recent]; if (!x) return; state.from = Object.assign({}, x.f); state.to = Object.assign({}, x.t); state.when = null; state.arriveBy = null; state.whenDay = 0; syncInputs(); replan(true); }));
+    el.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = cancelAssign));
+  }
+
+  /* ---------- share, reminder, cab links ---------- */
+  const uberUrl = (a, b) => "https://m.uber.com/ul/?action=setPickup&pickup[latitude]=" + a.lat.toFixed(5) + "&pickup[longitude]=" + a.lon.toFixed(5) + "&pickup[nickname]=" + encodeURIComponent(String(a.name || "Pickup")) + "&dropoff[latitude]=" + b.lat.toFixed(5) + "&dropoff[longitude]=" + b.lon.toFixed(5) + "&dropoff[nickname]=" + encodeURIComponent(String(b.name || "Drop"));
+  const shareName = (p) => (p.home && prefs.home && prefs.home.addr) || (p.work && prefs.work && prefs.work.addr) || p.name;
+  function tripUrl() {
+    const u = new URL(location.href); u.search = ""; u.hash = "";
+    const e = (p) => [p.lat.toFixed(5), p.lon.toFixed(5), String(shareName(p) || "").replace(/\|/g, " ")].join("|");
+    const q = new URLSearchParams(); q.set("f", e(state.from)); q.set("t", e(state.to));
+    if (!isNowMode() && state.whenDay <= 1) { q.set("m", String(Math.round(state.arriveBy != null ? state.arriveBy : state.when))); q.set("d", String(state.whenDay || 0)); if (state.arriveBy != null) q.set("a", "1"); }
+    return u.toString() + "?" + q.toString();
+  }
+  function tripText(r) {
+    const t = LX(), sim = r.sim, out = [];
+    out.push(`${shareName(state.from)} → ${shareName(state.to)}`);
+    if (sim && sim.ok) out.push(`${t.leave} ${S.fmt(sim.start)} → ${t.arriveAt} ${S.fmt(sim.arr)} (${mm(sim.total)} ${t.min})${r.fare.any ? " · " + rs(r.fare.total) : ""}`);
+    r.legs.forEach((l, k) => {
+      const sl = sim && sim.ok ? sim.legs[k] : null;
+      if (l.type === "walk") { if (l.min >= 1) out.push(`🚶 ${t.walk} ${mm(l.min)} ${t.min}`); }
+      else if (l.type === "drive") out.push(`${vehIc[l.veh]} ${vehName(l.veh)} ${mm(l.min)} ${t.min}`);
+      else out.push(`${icOf(l.route)} ${rname(routeById[l.route])}: ${nm(stopById[l.from])}${sl ? " " + S.fmt(sl.dep) : ""} → ${nm(stopById[l.to])}${sl ? " " + S.fmt(sl.arr) : ""}`);
+    });
+    return out.join("\n");
+  }
+  async function shareTrip(text) {
+    const url = tripUrl();
+    try { if (navigator.share) { await navigator.share({ title: "Amdavad Transit", text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(text + "\n" + url); toast(LX().copied); } catch (e) { window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank", "noopener"); }
+  }
+  function icsEscape(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
+  async function remindTrip(r) {
+    const sim = r.sim; if (!sim || !sim.ok) return;
+    const b = istNow(), base = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate() + (state.whenDay || 0));
+    const f = (m) => new Date(base + m * 60000 - 19800000).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Amdavad Transit//EN", "BEGIN:VEVENT", "UID:" + Date.now() + "@amdavad-transit", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""),
+      "DTSTART:" + f(sim.start), "DTEND:" + f(sim.arr), "SUMMARY:" + icsEscape("Leave for " + shareName(state.to)), "DESCRIPTION:" + icsEscape(tripText(r)),
+      "BEGIN:VALARM", "TRIGGER:-PT10M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape("Leave in 10 minutes for " + state.to.name), "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const file = new File([ics], "amdavad-trip.ics", { type: "text/calendar" });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Amdavad trip" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    const url = URL.createObjectURL(file), el = document.createElement("a"); el.href = url; el.download = "amdavad-trip.ics"; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(LX().remindDone);
+  }
+  function loadSharedTrip() {
+    try {
+      const q = new URLSearchParams(location.search), f = q.get("f"), t = q.get("t"); if (!f || !t) return false;
+      const parse = (s) => { const [la, lo, ...n] = s.split("|"); return { name: n.join(" ") || "Place", lat: +la, lon: +lo }; };
+      const A = parse(f), B = parse(t); if (!isFinite(A.lat) || !isFinite(A.lon) || !isFinite(B.lat) || !isFinite(B.lon) || !inArea(A) || !inArea(B)) return false;
+      state.from = A; state.to = B;
+      if (q.get("m")) { state.whenDay = Math.min(1, +q.get("d") || 0); state.when = +q.get("m"); state.arriveBy = q.get("a") ? +q.get("m") : null; }
+      history.replaceState(null, "", location.pathname); return true;
+    } catch (e) { return false; }
+  }
+
+  // station details for map popups
+  const NOTABLE = /hospital|park|school|college|place of worship|attraction|hotel|station|centre|mall|museum|temple|stadium|university/i;
+  function stationInfoHtml(sid) {
+    const s = stopById[sid]; if (!s || s.mode !== "metro") return "";
+    const t = LX(), lines = METRO.filter((r) => r.stops.includes(sid)).map((r) => `<span class="lnb" style="background:var(--${r.id})">${esc(rname(r))}</span>`).join(" ");
+    const here = [];
+    D.landmarks.forEach((l) => { const d = R.km(s, l) * 1000; if (d < 700) here.push([d, nm(l)]); });
+    PLACES.forEach((p) => { if (!NOTABLE.test(p.type)) return; if (Math.abs(p.lat - s.lat) > 0.006 || Math.abs(p.lon - s.lon) > 0.007) return; const d = R.km(s, p) * 1000; if (d < 500) here.push([d, p.name]); });
+    const seen = new Set(), names = here.sort((x, y) => x[0] - y[0]).filter((x) => { const k = String(x[1]).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5).map((x) => esc(x[1]) + " (" + Math.round(x[0] / 10) * 10 + " " + t.m + ")");
+    return `<div class="nb">${lines}</div>${names.length ? `<div class="nb"><b>${esc(t.stNearby)}:</b> ${names.join(" · ")}</div>` : ""}`;
+  }
+
   /* ---------- boot / hot-reload state ---------- */
   function save() { try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ lang: state.lang, from: state.from, to: state.to })); } catch (e) {} }
   function start(d) {
@@ -719,8 +961,11 @@
     try { state.lang = d.lang || localStorage.getItem("amd-lang") || "en"; } catch (e) { state.lang = d.lang || "en"; }
     if (!T[state.lang]) state.lang = "en";
     state.from = d.from || null; state.to = d.to || null;
+    const shared = loadSharedTrip();
+    applyTheme(); bindSettings(); window.addEventListener("load", applyTheme);
     setSheet("half", true); fitAll(); renderChrome();
     state.results = state.from && state.to ? R.planAll(D, state.from, state.to) : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
+    if (shared) syncInputs();
     if (state.results.length) fitRoute();
     renderContent(); draw();
     let userMoved = false; map.on("dragstart zoomstart", () => { if (!settled) return; userMoved = true; });
@@ -729,7 +974,9 @@
     [60, 400, 1200].forEach((ms) => setTimeout(refit, ms)); setTimeout(() => { settled = true; }, 1500);
     window.addEventListener("load", refit);
     if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize(); }).observe($("map"));
+    setInterval(() => { if (!(state.from && state.to) && !state.assign && !document.hidden && !document.activeElement.closest(".search")) { const y = document.querySelector("#scroll").scrollTop; renderContent(); try { document.querySelector("#scroll").scrollTop = y; } catch (e) {} } }, 60000);
     setInterval(() => { if (isNowMode() && state.results.length && !document.hidden) { const y = document.querySelector("#scroll").scrollTop; prepare(); renderContent(); try { document.querySelector("#scroll").scrollTop = y; } catch (e) {} } }, 60000);
+    maybeFirstRun();
     save();
   }
   const hot = window.claude && window.claude.hot;
