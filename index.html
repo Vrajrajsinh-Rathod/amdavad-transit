@@ -194,10 +194,10 @@ button{font:inherit;color:inherit}
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="data.js?v=7"></script>
-<script src="router.js?v=7"></script>
-<script src="sched.js?v=7"></script>
-<script src="app.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="router.js?v=10"></script>
+<script src="sched.js?v=10"></script>
+<script src="app.js?v=11"></script>
 <style>
 #map{z-index:0;touch-action:auto;cursor:auto;font-family:inherit}
 .dot.me{background:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}.dot.addr{background:var(--muted);border-radius:3px}
@@ -342,6 +342,13 @@ body{background:var(--bg);color:var(--text);font-weight:500}
   .grab{border-radius:24px 24px 0 0}
   .zoom{top:max(12px,calc(env(safe-area-inset-top) + 8px))!important}
   .search{padding-top:32px!important}
+  .panel.compact .hero{padding:2px 14px 6px!important}
+  .panel.compact .hero small{display:none}
+  .panel.compact .logo{width:30px!important;height:30px!important}
+  .panel.compact .hero h1{font-size:16px!important}
+  .panel.compact .hero::after{height:14px;bottom:-12px;background-size:auto 14px}
+  .panel.compact .search{padding-top:16px!important}
+  .panel.compact .field input{font-size:16px}
 }
 </style>
 </body>

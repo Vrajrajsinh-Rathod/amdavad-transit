@@ -3,7 +3,9 @@
 (function (root) {
   const CFG = {
     walkKmh: 4.5, walkDetour: 1.3,
-    maxAccessKm: 2.2,      // max walk from/to a stop
+    maxAccessKm: 2.2,
+    veh: { auto: { kmh: 24, detour: 1.35, pick: 4 }, cab: { kmh: 26, detour: 1.35, pick: 6 }, bike: { kmh: 28, detour: 1.3, pick: 3 } },
+    maxVehKm: 20, minVehKm: 0.8,      // max walk from/to a stop
     maxXferKm: 0.45,       // max walk between different stops (interchange)
     speed: { metro: 38, brts: 20 }, // km/h average incl. dwell
     rideDetour: { metro: 1.05, brts: 1.3 },
@@ -31,16 +33,18 @@
     routes.forEach((r) => {
       for (let i = 0; i < r.stops.length; i++) {
         const sid = r.stops[i]; used.add(sid);
-        const plat = "p:" + r.id + ":" + sid, street = "s:" + sid;
-        add(street, plat, { kind: "board", route: r.id, stop: sid,
-          t: r.waitMin, cost: r.waitMin + opts.boardPenalty });
-        add(plat, street, { kind: "alight", route: r.id, stop: sid, t: 0, cost: 0 });
+        const plat = "p:" + r.id + ":" + sid, onb = "r:" + r.id + ":" + sid, street = "s:" + sid;
+        // p = boarded at this stop; r = on the vehicle after riding at least one hop (only then can you get off)
+        add(street, plat, { kind: "board", route: r.id, stop: sid, t: r.waitMin, cost: r.waitMin + opts.boardPenalty });
+        add(onb, street, { kind: "alight", route: r.id, stop: sid, t: 0, cost: 0 });
+        add(onb, "e:" + sid, { kind: "alight", route: r.id, stop: sid, t: 0, cost: 0 });
         if (i + 1 < r.stops.length) {
           const nid = r.stops[i + 1];
           const d = km(stopById[sid], stopById[nid]) * CFG.rideDetour[r.mode];
           const t = d / CFG.speed[r.mode] * 60 + CFG.dwellMin[r.mode];
-          add(plat, "p:" + r.id + ":" + nid, { kind: "ride", route: r.id, fs: sid, ts: nid, t, cost: t });
-          add("p:" + r.id + ":" + nid, plat, { kind: "ride", route: r.id, fs: nid, ts: sid, t, cost: t });
+          const fw = { kind: "ride", route: r.id, fs: sid, ts: nid, t, cost: t }, bw = { kind: "ride", route: r.id, fs: nid, ts: sid, t, cost: t };
+          add(plat, "r:" + r.id + ":" + nid, fw); add(onb, "r:" + r.id + ":" + nid, fw);
+          add("p:" + r.id + ":" + nid, onb, bw); add("r:" + r.id + ":" + nid, onb, bw);
         }
       }
     });
@@ -87,7 +91,7 @@
     return path.reverse();
   }
 
-  function plan1(data, from, to, opts) {
+  function plan1(data, from, to, opts, access) {
     const g = build(data, opts);
     const adj = g.adj;
     const O = "origin", D = "dest";
@@ -97,9 +101,20 @@
       const a = km(from, s), b = km(to, s);
       if (a <= CFG.maxAccessKm) { if (!adj.has(O)) adj.set(O, []);
         adj.get(O).push({ to: "s:" + sid, kind: "walk", t: walkMin(a), cost: walkMin(a) * opts.walkWeight, dist: a, stop: sid }); }
-      if (b <= CFG.maxAccessKm) { if (!adj.has("s:" + sid)) adj.set("s:" + sid, []);
-        adj.get("s:" + sid).push({ to: D, kind: "walk", t: walkMin(b), cost: walkMin(b) * opts.walkWeight, dist: b, stop: sid }); }
+      if (b <= CFG.maxAccessKm) { if (!adj.has("e:" + sid)) adj.set("e:" + sid, []);
+        adj.get("e:" + sid).push({ to: D, kind: "walk", t: walkMin(b), cost: walkMin(b) * opts.walkWeight, dist: b, stop: sid }); }
     });
+    if (access && CFG.veh[access]) {
+      const V = CFG.veh[access];
+      const vt = (d) => V.pick + (d * V.detour) / V.kmh * 60;
+      [...g.used].forEach((sid) => {
+        const s = g.stopById[sid], a = km(from, s), b = km(to, s);
+        if (a >= CFG.minVehKm && a <= CFG.maxVehKm) { if (!adj.has(O)) adj.set(O, []);
+          adj.get(O).push({ to: "s:" + sid, kind: "drive", veh: access, t: vt(a), cost: vt(a), dist: a * V.detour, stop: sid }); }
+        if (b >= CFG.minVehKm && b <= CFG.maxVehKm) { if (!adj.has("e:" + sid)) adj.set("e:" + sid, []);
+          adj.get("e:" + sid).push({ to: D, kind: "drive", veh: access, t: vt(b), cost: vt(b), dist: b * V.detour, stop: sid }); }
+      });
+    }
     if (!adj.has(O)) adj.set(O, []);
     adj.get(O).push({ to: D, kind: "walkdirect", t: walkMin(direct), cost: walkMin(direct) * opts.walkWeight, dist: direct });
     const path = dijkstra(adj, O, D);
@@ -120,6 +135,10 @@
         else if (e.kind === "xfer") { seg.fromStop = e.fs; seg.toStop = e.ts; }
         else if (i === 0) { seg.toStop = e.stop; } else { seg.fromStop = e.stop; seg.toDest = true; }
         legs.push(seg); total += e.t;
+      } else if (e.kind === "drive") {
+        const seg = { type: "drive", veh: e.veh, min: e.t, km: e.dist };
+        if (i === 0) seg.toStop = e.stop; else { seg.fromStop = e.stop; seg.toDest = true; }
+        legs.push(seg); total += e.t;
       } else if (e.kind === "board") {
         legs.push({ type: "ride", route: e.route, mode: routeById[e.route].mode, from: e.stop, to: e.stop, stops: [e.stop], wait: e.t, min: 0 });
         total += e.t;
@@ -129,7 +148,7 @@
     }
     return { legs, totalMin: total,
       changes: legs.filter((l) => l.type === "ride").length - 1,
-      sig: legs.map((l) => l.type === "ride" ? l.route + ":" + l.from + ">" + l.to : "w").join("|") };
+      sig: legs.map((l) => l.type === "ride" ? l.route + ":" + l.from + ">" + l.to : l.type === "drive" ? "d" + l.veh : "w").join("|") };
   }
 
   const VARIANTS = [
@@ -151,6 +170,22 @@
     return keep.slice(0, 3);
   }
 
-  const api = { plan, km, CFG, walkMin };
+  // Walk access/egress options plus "auto / cab / own bike to the station" options.
+  function planAll(data, from, to) {
+    const base = plan(data, from, to), out = base.slice(), seen = new Set(base.map((r) => r.sig));
+    Object.keys(CFG.veh).forEach((veh) => {
+      let best = null;
+      VARIANTS.forEach((v) => {
+        const r = plan1(data, from, to, v, veh);
+        if (!r || !r.legs.some((l) => l.type === "drive") || !r.legs.some((l) => l.type === "ride")) return;
+        if (!best || r.totalMin < best.totalMin) best = r;
+      });
+      if (best && !seen.has(best.sig)) { seen.add(best.sig); best.access = veh; best.key = "fastest"; out.push(best); }
+    });
+    const hasTransit = out.some((r) => r.legs.some((l) => l.type === "ride"));
+    return out.filter((r) => !(hasTransit && r.sig === "w" && r.totalMin > 30)).sort((a, b) => a.totalMin - b.totalMin).slice(0, 6);
+  }
+
+  const api = { plan, planAll, plan1, VARIANTS, km, CFG, walkMin };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.AMDRouter = api;
 })(typeof window !== "undefined" ? window : globalThis);

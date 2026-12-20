@@ -115,14 +115,16 @@
   // ---- fares (metro: by number of stations, token fare; BRTS: rough estimate)
   function metroFare(stations) { return stations <= 3 ? 5 : stations <= 7 ? 10 : stations <= 11 ? 15 : stations <= 15 ? 20 : 25; }
   function fare(legs) {
-    let st = 0, brts = 0, any = false;
+    let st = 0, brts = 0, any = false, drive = 0;
     legs.forEach((l) => {
+      if (l.type === "drive") { const k = l.km || 0; drive += l.veh === "auto" ? 25 + 20 * Math.max(0, k - 1.2) : l.veh === "cab" ? 50 + 13 * k : 2.5 * k; return; }
       if (l.type !== "ride") return; any = true;
       if (routeById[l.route].mode === "metro") st += l.stops.length - 1;
       else { let k = 0; for (let i = 1; i < l.stops.length; i++) k += R.km(stopById[l.stops[i - 1]], stopById[l.stops[i]]); brts += Math.min(25, Math.max(5, Math.round(k * 1.2 * 1.3))); }
     });
     const metro = st ? metroFare(st) : 0;
-    return { total: metro + brts, metro, brts, stations: st, any };
+    drive = Math.round(drive / 5) * 5;
+    return { total: metro + brts + drive, metro, brts, drive, stations: st, any };
   }
 
   // ---- put real clock times on a planned journey
@@ -130,7 +132,7 @@
   function simulate(res, start, day) {
     let t = start; const legs = []; let ended = null;
     for (const l of res.legs) {
-      if (l.type === "walk") { legs.push({ start: t, end: t + l.min }); t += l.min; continue; }
+      if (l.type !== "ride") { legs.push({ start: t, end: t + l.min }); t += l.min; continue; }
       if (isTimed(l.route)) {
         const r = ride(l.route, l.from, l.to, t + BOARD_BUFFER, day);
         if (!r) {

@@ -20,6 +20,7 @@
       kSaved: "Saved", savePh: "Name this place, e.g. Gopi shop", saveBtn: "⭐ Save", delBtn: "🗑 Remove", savedOk: "Saved. You can now search it by name.", savedHint: "Saved places",
       leave: "Leave", now: "Now", leaveAt: "Leave at", arriveAt: "Arrive", trainAt: "Train", nextTrains: "Next trains", towards: "towards", noMore: "no more today",
       sFastest: "Fastest", sCheapest: "Cheapest", sFewest: "Fewest changes", sLeast: "Least walking", free: "Free", approx: "approx.",
+      parkNote: "Park at the station (parking not included)", driveNote: "Auto, cab and bike costs are estimates and include the first or last stretch to or from the station. Real fares and surge can differ.",
       tTransit: "Transit", tWalk: "Walk", tCycle: "Cycle", tAuto: "Auto", tCab: "Cab", tBike: "Bike", tCar: "Car",
       noSvc: "No service for this trip right now", lastFrom: "Last train from", firstTom: "First train tomorrow", metroDown: "No transit service is running at this time.",
       ownBike: "Your own two-wheeler: fuel only", ownCar: "Your own car: fuel only, parking not included", autoN: "Metered auto at the government rate. Real autos and app rides often charge more.",
@@ -130,10 +131,10 @@
       else if (l.fromStop && l.toStop) { a = stopById[l.fromStop]; b = stopById[l.toStop]; }
       else if (l.toStop) { a = state.from; b = stopById[l.toStop]; }
       else { a = stopById[l.fromStop]; b = state.to; }
-      return { walk: true, pts: [a, b] };
+      return { walk: true, veh: l.veh, pts: [a, b] };
     });
   }
-  function fitRoute() { if (state.tab !== "transit") { const rd = state.roadSel; if (rd && rd.pts.length) fitBox(rd.pts.map((p) => ({ lat: p[0], lon: p[1] }))); return; } const sg = selSegs(); if (!sg) return; const all = []; sg.forEach((s) => { s.pts.forEach((p) => all.push(p)); if (s.walk) { const r = walkPath(s.pts[0], s.pts[1]); if (r) r.forEach((q) => all.push({ lat: q[0], lon: q[1] })); } }); fitBox(all); }
+  function fitRoute() { if (state.tab !== "transit") { const rd = state.roadSel; if (rd && rd.pts.length) fitBox(rd.pts.map((p) => ({ lat: p[0], lon: p[1] }))); return; } const sg = selSegs(); if (!sg) return; const all = []; sg.forEach((s) => { s.pts.forEach((p) => all.push(p)); if (s.walk) { const r = walkPath(s.pts[0], s.pts[1], s.veh); if (r) r.forEach((q) => all.push({ lat: q[0], lon: q[1] })); } }); fitBox(all); }
 
   function pinIcon(kind) {
     return L.divIcon({ className: "", iconSize: [34, 42], iconAnchor: [17, 40],
@@ -142,12 +143,12 @@
 
   /* ---------- walking paths that follow real roads (OSM foot routing) ---------- */
   const walkCache = {};
-  function walkPath(a, b) {
-    const key = [a.lon, a.lat, b.lon, b.lat].map((v) => v.toFixed(5)).join(",");
+  function walkPath(a, b, veh) {
+    const key = (veh ? "c" : "") + [a.lon, a.lat, b.lon, b.lat].map((v) => v.toFixed(5)).join(",");
     const hit = walkCache[key];
     if (hit) return hit.pts || null;
     walkCache[key] = { pts: null, loading: true };
-    const url = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/" + a.lon.toFixed(6) + "," + a.lat.toFixed(6) + ";" + b.lon.toFixed(6) + "," + b.lat.toFixed(6) + "?overview=full&geometries=geojson";
+    const url = "https://routing.openstreetmap.de/" + (veh ? "routed-car/route/v1/driving/" : "routed-foot/route/v1/foot/") + a.lon.toFixed(6) + "," + a.lat.toFixed(6) + ";" + b.lon.toFixed(6) + "," + b.lat.toFixed(6) + "?overview=full&geometries=geojson";
     fetch(url).then((r) => r.json()).then((j) => {
       const c = j && j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
       if (c && c.length > 1) { walkCache[key].pts = [[a.lat, a.lon]].concat(c.map((p) => [p[1], p[0]]), [[b.lat, b.lon]]); draw(); }
@@ -173,10 +174,11 @@
     const onRoute = new Set(), ends = new Set();
     if (segs) segs.forEach((s) => {
       if (s.walk) {
-        const road = walkPath(s.pts[0], s.pts[1]);
+        const road = walkPath(s.pts[0], s.pts[1], s.veh);
         const pts = road && road.length > 1 ? road : s.pts.map(ll);
         L.polyline(pts, { color: "#ffffff", weight: 11, opacity: 0.95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
-        L.polyline(pts, { color: road ? "#1a56db" : "#7b8794", weight: 5.5, dashArray: road ? "0.1 10" : "4 9", lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
+        if (s.veh) L.polyline(pts, { color: { auto: "#d97706", cab: "#111827", bike: "#7c3aed" }[s.veh], weight: 6, dashArray: road ? null : "4 9", lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
+        else L.polyline(pts, { color: road ? "#1a56db" : "#7b8794", weight: 5.5, dashArray: road ? "0.1 10" : "4 9", lineCap: "round", lineJoin: "round", interactive: false }).addTo(G.route);
       }
       else {
         s.ride.stops.forEach((id) => onRoute.add(id)); ends.add(s.ride.from); ends.add(s.ride.to);
@@ -403,10 +405,11 @@
     if (tab !== "transit") { const rd = road(PROF[tab]); state.roadSel = rd; }
     renderContent(); if (tab !== "transit" && state.roadSel) fitRoute(); else if (tab === "transit") fitRoute(); draw();
   }
+  function setCompact() { const p = document.querySelector(".panel"); if (p) p.classList.toggle("compact", !!(state.from && state.to)); }
   function replan(fit) {
     state.results = []; state.sel = 0; state.open = {}; state.roadSel = null;
     if (state.from && state.to) {
-      state.results = R.plan(D, state.from, state.to); prepare();
+      state.results = R.planAll(D, state.from, state.to); prepare();
       ["foot", "bike", "car"].forEach((p) => road(p));
       if (state.tab !== "transit") state.roadSel = roadCache[rKey(PROF[state.tab])] || null;
     }
@@ -416,7 +419,7 @@
       else fitAll();
     }
     if (state.results.length || state.roadSel) ensureSheet("half");
-    renderContent(); draw(); save();
+    setCompact(); renderContent(); draw(); save();
     try { document.querySelector(".panel").scrollTo({ top: 0 }); } catch (e) {}
   }
   const pt = (id) => stopById[id], lm = (n) => D.landmarks.find((x) => x.name === n);
@@ -424,7 +427,9 @@
     [pt("motera"), pt("kalupur")], [lm("IIM Ahmedabad"), lm("Kankaria Lake")],
     [pt("thaltejgam"), pt("giftcity")], [pt("b_maninagar"), pt("b_airport")] ]; }
   const gmUrl = (a, b) => "https://www.google.com/maps/dir/?api=1&origin=" + a.lat.toFixed(5) + "," + a.lon.toFixed(5) + "&destination=" + b.lat.toFixed(5) + "," + b.lon.toFixed(5) + "&travelmode=transit";
-  const tagOf = (r) => (r.legs.some((l) => l.type === "ride") ? LX()[r.key] : LX().walkonly);
+  const vehIc = { auto: "🛺", cab: "🚕", bike: "🏍️" };
+  const vehName = (v) => LX()["t" + v[0].toUpperCase() + v.slice(1)] || v;
+  const tagOf = (r) => (r.access ? vehName(r.access) + " + " + LX().tTransit : r.legs.some((l) => l.type === "ride") ? LX()[r.key] : LX().walkonly);
 
   function renderWelcome() {
     const t = LX(), tr = trips();
@@ -496,6 +501,7 @@
       const bar = ok ? r.legs.map((l, k) => {
         const sl = sim.legs[k];
         if (l.type === "walk") return l.min >= 1 ? `<span class="w" style="flex:${l.min}" title="${esc(t.walk)}">🚶${mm(l.min)}</span>` : "";
+        if (l.type === "drive") return `<span class="w" style="flex:${l.min}" title="${esc(vehName(l.veh))}">${vehIc[l.veh]}${mm(l.min)}</span>`;
         const c = colOf(l.route);
         return `<span class="q" style="flex:${Math.max(sl.wait, 0.3)};background-color:${c}" title="${esc(t.wait)}"></span><span style="flex:${Math.max(sl.arr - sl.dep, 1)};background:${c}">${icOf(l.route)} ${esc(pillLabel(l.route))}</span>`;
       }).join("") : "";
@@ -509,13 +515,17 @@
             const dest = l.toStop ? nm(stopById[l.toStop]) : nm(state.to);
             return `<li class="step walk"><span class="ic">🚶</span><div><div class="st">${esc(t.walk)} ${mm(l.min)} ${esc(t.min)}${sl ? ` <span class="tm">${S.fmt(sl.start)}–${S.fmt(sl.end)}</span>` : ""}</div><div class="ss">${esc(t.toStop)} ${esc(dest)}${l.km ? " · " + esc(fmtDist(l.km)) : ""}</div></div></li>`;
           }
+          if (l.type === "drive") {
+            const dest = l.toStop ? nm(stopById[l.toStop]) : nm(state.to), from = l.fromStop ? nm(stopById[l.fromStop]) : "";
+            return `<li class="step walk"><span class="ic">${vehIc[l.veh]}</span><div><div class="st">${esc(vehName(l.veh))} ${mm(l.min)} ${esc(t.min)}${sl ? ` <span class="tm">${S.fmt(sl.start)}–${S.fmt(sl.end)}</span>` : ""}</div><div class="ss">${esc(from ? from + " → " + dest : t.toStop + " " + dest)} · ${esc(fmtDist(l.km))}${l.veh === "bike" && l.toStop ? " · " + esc(t.parkNote) : ""}</div></div></li>`;
+          }
           const rt = routeById[l.route], n = l.stops.length - 1, key = r.sig + l.route + l.from;
           const mid = l.stops.map((id) => `<li>${esc(nm(stopById[id]))}</li>`).join("");
           const train = sl ? `<div class="ss tr"><b>${esc(t.trainAt)} ${S.fmt(sl.dep)}</b>${sl.timed ? "" : " ~"} · ${esc(t.wait)} ~${mm(sl.wait)} ${esc(t.min)}${sl.next.length ? ` <span class="nx">${esc(t.next || "Next")}: ${sl.next.map(S.fmt).join(", ")}</span>` : ""}</div>` : "";
           return `<li class="step" style="--lc:${colOf(l.route)}"><span class="ic">${icOf(l.route)}</span><div><div class="st">${esc(rname(rt))}</div><div class="ss"><b>${esc(t.board)}</b> ${esc(nm(stopById[l.from]))}</div>${train}<div class="ss">${n} ${esc(n === 1 ? t.stop : t.stops)}${sl ? " · ~" + mm(sl.arr - sl.dep) + " " + esc(t.min) + " " + esc(t.ride) : ""}</div><details class="more" data-k="${esc(key)}"${state.open[key] ? " open" : ""}><summary>${esc(t.showStops)}</summary><ul class="stoplist">${mid}</ul></details><div class="ss"><b>${esc(t.getOff)}</b> ${esc(nm(stopById[l.to]))}${sl ? ` <span class="tm">${S.fmt(sl.arr)}</span>` : ""}</div></div></li>`;
         }).join("");
         const endRow = `<li class="step walk"><span class="ic" style="background:var(--red);color:#fff">⚑</span><div><div class="st">${esc(nm(state.to))}</div>${ok ? `<div class="ss">${esc(t.arriveAt)} ${S.fmt(sim.arr)}</div>` : ""}</div></li>`;
-        const fareLine = r.fare.any ? `<div class="note">${esc(t.fareNote)}</div>` : "";
+        const fareLine = (r.fare.any ? `<div class="note">${esc(t.fareNote)}</div>` : "") + (r.fare.drive ? `<div class="note">${esc(t.driveNote)}</div>` : "");
         steps = `<ol class="steps">${startRow}${body}${endRow}</ol><a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a>${fareLine}<div class="note">${esc(t.sched)}</div>`;
       }
       const fareChip = r.fare.any ? `<span class="fare">${rs(r.fare.total)}</span>` : `<span class="fare">${esc(t.free)}</span>`;
@@ -607,7 +617,7 @@
     if (!T[state.lang]) state.lang = "en";
     state.from = d.from || null; state.to = d.to || null;
     setSheet("half", true); fitAll(); renderChrome();
-    state.results = state.from && state.to ? R.plan(D, state.from, state.to) : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
+    state.results = state.from && state.to ? R.planAll(D, state.from, state.to) : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
     if (state.results.length) fitRoute();
     renderContent(); draw();
     let userMoved = false; map.on("dragstart zoomstart", () => { if (!settled) return; userMoved = true; });
