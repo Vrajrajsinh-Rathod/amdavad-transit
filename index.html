@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amdavad Transit – Metro and BRTS journey planner</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#12b560">
+<meta name="theme-color" content="#7B1E2B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Amdavad Transit">
@@ -61,7 +61,7 @@ button{font:inherit;color:inherit}
       .langs button[aria-pressed=true]{background:var(--panel);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.15)}
     </style>
     <header class="hero">
-      <div class="logo" aria-hidden="true">A</div>
+      <div class="logo" aria-hidden="true"></div>
       <div><h1 id="tTitle">Amdavad Transit</h1><small id="tSub">Metro + BRTS · pilot</small></div>
       <button type="button" id="install" class="inst" hidden></button>
       <div class="langs" role="group" aria-label="Language">
@@ -197,7 +197,7 @@ button{font:inherit;color:inherit}
 <script src="data.js?v=7"></script>
 <script src="router.js?v=7"></script>
 <script src="sched.js?v=7"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 <style>
 #map{z-index:0;touch-action:auto;cursor:auto;font-family:inherit}
 .dot.me{background:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}.dot.addr{background:var(--muted);border-radius:3px}
@@ -285,28 +285,64 @@ html,body{overscroll-behavior:none}
 }
 </style>
 <style>
-/* Citymapper-style theme: bright green brand, flat white cards, bold type */
-:root{--accent:#12b560;--ring:rgba(18,181,96,.22);--text:#0f1a14;--line:#e3e8e5;--bg:#eef2ef}
-@media (prefers-color-scheme:dark){:root{--accent:#2fd47e;--ring:rgba(47,212,126,.25);--text:#eaf4ee;--line:#27332d;--bg:#0c120f}}
-body{font-weight:500;letter-spacing:-.005em}
-.hero{background:var(--accent)!important;color:#fff;padding-top:14px}
-.hero h1{color:#fff;font-weight:800;letter-spacing:-.02em}.hero small{color:rgba(255,255,255,.85)}
-.logo{background:#fff!important;color:var(--accent)!important}
-.langs{background:rgba(255,255,255,.22)!important}.langs button{color:#fff}.langs button[aria-pressed=true]{background:#fff!important;color:#0f1a14!important}
-.inst{background:#fff;color:#0f1a14}
-.search{background:var(--accent);padding:0 16px 14px!important;margin-top:-1px}
-.box{border:0;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.14)}
-.card{border-radius:16px;border-width:1.5px}
-.card[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
-.chip.on,.tab[aria-pressed=true],.sortb[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
-.now{background:var(--accent)!important}
-.welcome{background:color-mix(in srgb,var(--accent) 10%,var(--panel))!important}
-.sug li{padding:9px 10px;border-radius:10px}.sug li[aria-selected=true]{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+/* ===== Desi theme: saffron, marigold, kumkum-maroon, cream; jali lattice, torana, mandala, rangoli ===== */
+:root{--accent:#E8650A;--accent2:#7B1E2B;--gold:#F5A623;--ring:rgba(232,101,10,.25);
+  --bg:#FFF4DF;--panel:#FFFBF2;--chip:#FBEBD0;--text:#3A1D12;--muted:#7C6453;--line:#EBDCC3;--shadow:0 2px 10px rgba(90,45,20,.12)}
+@media (prefers-color-scheme:dark){:root{--accent:#FF9A3D;--ring:rgba(255,154,61,.28);--bg:#1A110F;--panel:#241817;--chip:#33211E;--text:#FBEBDA;--muted:#C9AE98;--line:#40302B;--shadow:0 2px 12px rgba(0,0,0,.45)}}
+body{background:var(--bg);color:var(--text);font-weight:500}
+.panel{background:var(--panel)}
+/* header */
+.hero{background:url(art/jali.svg),linear-gradient(135deg,#7B1E2B 0%,#A62B28 55%,#D2540F 100%)!important;color:#FFF3D6;padding:14px 16px 14px!important;position:relative;gap:12px;align-items:center}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:-24px;height:26px;background:url(art/torana.svg) repeat-x;z-index:4;pointer-events:none}
+.logo{width:46px!important;height:46px!important;border-radius:50%!important;background:#7B1E2B url(art/lotus.svg) center/78% no-repeat!important;box-shadow:0 0 0 2px #F5A623,0 4px 12px rgba(0,0,0,.3)!important;color:transparent!important;font-size:0!important}
+.hero h1{font:800 21px/1.1 Georgia,"Noto Serif Gujarati","Noto Serif Devanagari",serif!important;color:#FFF3D6!important;letter-spacing:0!important}
+.hero small{color:#FFD99A!important;font-size:12.5px!important;font-weight:600}
+.langs{background:rgba(255,255,255,.16)!important}.langs button{color:#FFE6B8!important}
+.langs button[aria-pressed=true]{background:#F5A623!important;color:#3A1D12!important;box-shadow:none!important}
+.inst{background:#F5A623;color:#3A1D12}
+/* search */
+.search{padding:30px 14px 10px!important;background:var(--panel)}
+.box{border:1.5px solid var(--line)!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--panel)}
+.field input{font-weight:600;font-size:17px;color:var(--text)}
+.field input::placeholder{color:#B09680;font-weight:500}
+.field:focus-within{background:color-mix(in srgb,var(--gold) 16%,var(--panel))!important;border-radius:12px}
+.field.from i{border-color:var(--blue)}
+.swap{border-color:var(--line)!important;color:var(--accent2)}
+.sug{border:1.5px solid var(--line);border-radius:14px}
+.sug li{padding:10px 10px;border-radius:10px}.sug li[aria-selected=true]{background:color-mix(in srgb,var(--gold) 20%,var(--panel))}
 .sg{display:flex;flex-direction:column;min-width:0;flex:1}.sg1{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize}
-.grab i{background:#c3cbc6}
-.chips{gap:8px}
-@media (max-width:860px){.hero{border-radius:24px 24px 0 0;padding:6px 16px 10px;margin-top:0}.grab{background:var(--accent)!important}.grab i{background:rgba(255,255,255,.7)}}
+/* controls */
+.tab,.chip,.sortb,.place,.lcard,.trip,.card{border-color:var(--line)!important}
+.tab[aria-pressed=true],.sortb[aria-pressed=true],.chip.on{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.tab[aria-pressed=true] small{color:#FFE9CC!important}
+.now{background:var(--accent2)!important;color:#FFF3D6!important}
+.card{border-width:1.5px;border-radius:16px}
+.card[aria-pressed=true]{border-color:var(--accent)!important;background:color-mix(in srgb,var(--gold) 12%,var(--panel))!important}
+/* home */
+.welcome{position:relative;overflow:hidden;background:linear-gradient(135deg,#FFE9C2,#FFD08A)!important;border:1.5px solid #F2B968!important;border-radius:18px!important;padding:16px!important;min-height:92px}
+.welcome::after{content:"";position:absolute;right:-30px;top:-34px;width:150px;height:150px;background:url(art/mandala.svg) center/contain no-repeat;opacity:.9;pointer-events:none}
+.welcome .big{font-size:0!important;width:0!important;flex:0!important}
+.welcome b{font:800 22px/1.15 Georgia,"Noto Serif Gujarati","Noto Serif Devanagari",serif;color:#7B1E2B;display:block}
+.welcome span{color:#6B3A22!important;font-weight:600;max-width:16em;display:block;margin-top:4px}
+@media (prefers-color-scheme:dark){.welcome{background:linear-gradient(135deg,#4A2519,#6B2F17)!important;border-color:#8A4A1E!important}.welcome b{color:#FFD99A}.welcome span{color:#F1D3B5!important}}
+.h2{display:flex;align-items:center;gap:10px;font:800 13px/1 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--accent2)!important;margin-top:20px!important}
+.h2::after{content:"";flex:1;height:12px;background:url(art/rangoli.svg) repeat-x center}
+.place{background:var(--chip)!important;font-weight:700}
+.trip:hover,.lcard:hover,.place:hover{border-color:var(--accent)!important}
+.grab i{background:rgba(255,243,214,.75)!important}
+.grab{background:#7B1E2B!important}
+/* map controls */
+.zoom button{background:var(--panel)!important;color:var(--accent2);border:1.5px solid var(--line)!important;font-weight:800}
+.chips button{border:1.5px solid var(--line)!important;font-weight:700}
+.popup button.go{background:var(--accent)}
+@media (max-width:860px){
+  #chips{display:none!important}
+  .hero{border-radius:24px 24px 0 0;margin-top:0!important;padding:6px 16px 14px!important}
+  .grab{border-radius:24px 24px 0 0}
+  .zoom{top:max(12px,calc(env(safe-area-inset-top) + 8px))!important}
+  .search{padding-top:32px!important}
+}
 </style>
 </body>
 </html>

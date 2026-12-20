@@ -7,7 +7,7 @@
 
   /* ---------- text ---------- */
   const T = {
-    en: { title: "Amdavad Transit", sub: "Metro + BRTS · pilot", from: "From", to: "To", swap: "Swap",
+    en: { title: "Amdavad Transit", sub: "Namaste! Metro + BRTS", from: "From", to: "To", swap: "Swap",
       whereTo: "Where to?", welcomeS: "Pick a start and a destination to compare Metro and BRTS journeys.",
       tryTrip: "Try a journey", popular: "Popular places", linesH: "Metro lines", stationsN: "stations",
       pickTo: "Now choose a destination.", pickFrom: "Now choose a starting point.", noroute: "No route found between these points.",
@@ -26,7 +26,7 @@
       cabN: "Rough cab estimate. Real app prices vary with demand.", walkN: "Follows the road network.", cycleN: "Follows cycling-friendly roads.", loadingRoad: "Getting the road route…",
       roadFail: "Road routing is unavailable, so this is a straight-line estimate.", fareNote: "Metro fare by number of stations (token). BRTS fare is a rough estimate.", sched: "Timetable: GMRC (effective 18 May 2026). Blue and Red are generated from published frequencies. BRTS has no timetable here.",
  gmaps: "Compare in Google Maps ↗", myLoc: "My location", addr: "Address", locating: "Finding your location…", locDenied: "Couldn't get your location. Allow location for this site, or tap the map instead.", farAway: "You seem to be outside Ahmedabad, so routes may be walk-only.", searching: "Searching places…", about: "Pilot data and assumptions", est: "Times are estimates, not live.", already: "These points are almost the same place.", km: "km", m: "m" },
-    gu: { title: "અમદાવાદ ટ્રાન્ઝિટ", sub: "મેટ્રો + BRTS · પાયલોટ", from: "ક્યાંથી", to: "ક્યાં સુધી", swap: "અદલાબદલી",
+    gu: { title: "અમદાવાદ ટ્રાન્ઝિટ", sub: "નમસ્તે! મેટ્રો + BRTS", from: "ક્યાંથી", to: "ક્યાં સુધી", swap: "અદલાબદલી",
       whereTo: "ક્યાં જવું છે?", welcomeS: "શરૂઆત અને ગંતવ્ય પસંદ કરો અને મેટ્રો/BRTS મુસાફરી સરખાવો.",
       tryTrip: "આ મુસાફરી અજમાવો", popular: "જાણીતા સ્થળો", linesH: "મેટ્રો લાઇન", stationsN: "સ્ટેશન",
       pickTo: "હવે ગંતવ્ય પસંદ કરો.", pickFrom: "હવે શરૂઆતનું સ્થળ પસંદ કરો.", noroute: "આ સ્થળો વચ્ચે રસ્તો મળ્યો નથી.",
@@ -35,7 +35,7 @@
       setFrom: "અહીંથી", setTo: "અહીં સુધી", pin: "પસંદ કરેલ સ્થળ", board: "ચડો:", getOff: "ઉતરો:", arrive: "પહોંચો:", startAt: "શરૂ:", showStops: "સ્ટોપ બતાવો",
       kMetro: "મેટ્રો", kBrts: "BRTS", kPlace: "સ્થળ", blue: "બ્લુ", red: "રેડ", yellow: "યલો", violet: "વાયોલેટ", brtsChip: "BRTS",
       badge: "આકૃતિ નકશો · માપ મુજબ નથી", gmaps: "Google Maps માં સરખાવો ↗", myLoc: "મારું સ્થાન", addr: "સરનામું", locating: "તમારું સ્થાન શોધી રહ્યા છીએ…", locDenied: "સ્થાન મળ્યું નથી. આ સાઇટ માટે લોકેશન મંજૂર કરો અથવા નકશા પર ટૅપ કરો.", farAway: "તમે અમદાવાદની બહાર લાગો છો, તેથી માત્ર ચાલવાનો રસ્તો મળી શકે.", searching: "સ્થળ શોધી રહ્યા છીએ…", about: "પાયલોટ ડેટા અને ધારણાઓ", est: "સમય અંદાજિત છે, લાઇવ નથી.", already: "આ બંને સ્થળ લગભગ એક જ છે.", km: "કિમી", m: "મી" },
-    hi: { title: "अमदावाद ट्रांज़िट", sub: "मेट्रो + BRTS · पायलट", from: "कहाँ से", to: "कहाँ तक", swap: "अदला-बदली",
+    hi: { title: "अमदावाद ट्रांज़िट", sub: "नमस्ते! मेट्रो + BRTS", from: "कहाँ से", to: "कहाँ तक", swap: "अदला-बदली",
       whereTo: "कहाँ जाना है?", welcomeS: "शुरुआत और गंतव्य चुनें और मेट्रो/BRTS यात्राएँ देखें।",
       tryTrip: "यह यात्रा आज़माएँ", popular: "लोकप्रिय जगहें", linesH: "मेट्रो लाइनें", stationsN: "स्टेशन",
       pickTo: "अब गंतव्य चुनें।", pickFrom: "अब शुरुआत की जगह चुनें।", noroute: "इन जगहों के बीच रास्ता नहीं मिला।",
@@ -436,8 +436,8 @@
     }).join("");
     const places = D.landmarks.slice(0, 10).map((l, i) => `<button type="button" class="place" data-p="${i}"><span aria-hidden="true">${l.icon}</span>${esc(nm(l))}</button>`).join("");
     return `<div class="welcome"><span class="big" aria-hidden="true">🚇</span><div><b>${esc(t.whereTo)}</b><span>${esc(state.from || state.to ? (state.from ? t.pickTo : t.pickFrom) : t.welcomeS)}</span></div></div>
-      <div class="h2">${esc(t.tryTrip)}</div><div class="trips">${trip}</div>
       <div class="h2">${esc(t.popular)}</div><div class="places">${places}</div>
+      <div class="h2">${esc(t.tryTrip)}</div><div class="trips">${trip}</div>
       <div class="h2">${esc(t.linesH)}</div><div class="lines">${lines}</div>`;
   }
 
@@ -610,6 +610,11 @@
     state.results = state.from && state.to ? R.plan(D, state.from, state.to) : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
     if (state.results.length) fitRoute();
     renderContent(); draw();
+    let userMoved = false; map.on("dragstart zoomstart", () => { if (!settled) return; userMoved = true; });
+    let settled = false;
+    const refit = () => { map.invalidateSize(); if (!userMoved && !state.from && !state.to) fitAll(); };
+    [60, 400, 1200].forEach((ms) => setTimeout(refit, ms)); setTimeout(() => { settled = true; }, 1500);
+    window.addEventListener("load", refit);
     if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize(); }).observe($("map"));
     setInterval(() => { if (state.when == null && state.results.length && !document.hidden) { const y = document.querySelector(".panel").scrollTop; prepare(); renderContent(); try { document.querySelector(".panel").scrollTop = y; } catch (e) {} } }, 60000);
     save();

@@ -1,7 +1,7 @@
 /* Offline app shell. Map tiles and live place/road search always use the network. */
-const CACHE = "amd-shell-v9";
+const CACHE = "amd-shell-v10";
 const SHELL = ["./", "index.html", "app.js", "data.js", "router.js", "sched.js", "manifest.webmanifest",
-  "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/icon-192.png", "icons/icon-512.png"];
+  "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/icon-192.png", "icons/icon-512.png", "art/jali.svg", "art/torana.svg", "art/lotus.svg", "art/mandala.svg", "art/rangoli.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
