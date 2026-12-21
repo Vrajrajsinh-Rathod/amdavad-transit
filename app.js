@@ -77,7 +77,7 @@
   };
   Object.keys(NEWT).forEach((l) => { if (T[l]) Object.assign(T[l], NEWT[l]); });
   const LXc = {}; const LX = () => LXc[state.lang] || (LXc[state.lang] = Object.assign({}, T.en, T[state.lang]));
-  const nm = (o) => (state.lang === "gu" && o.gu ? o.gu : o.name);
+  const nm = (o) => { if (state.lang === "en" || !o) return o && o.name; const w = window.AMDTL; return (state.lang === "gu" && o.gu) || (w ? w.tr(o.name, state.lang) : o.name); };
   const HI_LINE = { blue: "मेट्रो ब्लू लाइन", red: "मेट्रो रेड लाइन", yellow: "मेट्रो येलो लाइन", violet: "मेट्रो वायलेट लाइन" };
   const rname = (r) => (state.lang === "gu" && r.gu ? r.gu : state.lang === "hi" && HI_LINE[r.id] ? HI_LINE[r.id] : r.name);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -241,7 +241,7 @@
     // saved places
     state.saved.forEach((p) => {
       const mk = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", iconSize: [26, 26], iconAnchor: [13, 13], html: '<div class="star">★</div>' }), keyboard: false });
-      if (zoom >= 13) mk.bindTooltip(esc(p.name), { permanent: true, direction: "right", offset: [12, 0], className: "stl poit" });
+      if (zoom >= 13) mk.bindTooltip(esc(nm(p)), { permanent: true, direction: "right", offset: [12, 0], className: "stl poit" });
       mk.on("click", (e) => { L.DomEvent.stopPropagation(e); openPopup({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, saved: true }, [p.lat, p.lon]); });
       mk.addTo(G.saved);
     });
