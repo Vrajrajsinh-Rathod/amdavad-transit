@@ -1,5 +1,5 @@
 /* Offline app shell + map tiles you have already looked at. Live place/road search always uses the network. */
-const CACHE = "amd-shell-v23", TILES = "amd-tiles-v1", MAX_TILES = 500;
+const CACHE = "amd-shell-v24", TILES = "amd-tiles-v1", MAX_TILES = 500;
 const SHELL = ["./", "index.html", "app.js", "data.js", "data/amts.js", "amts.js", "router.js", "sched.js", "manifest.webmanifest",
   "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/icon-192.png", "icons/icon-512.png", "art/jali.svg", "art/torana.svg", "art/lotus.svg", "art/mandala.svg", "art/rangoli.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
