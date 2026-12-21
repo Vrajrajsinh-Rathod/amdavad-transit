@@ -27,11 +27,12 @@
   }
   const redHeadway = (t) => (t < 1320 ? 12 : 20);                     // 06:16-22:00 / 22:00-23:00
 
+  const busCache = new Map();
   let D = null, R = null, stopById = {}, routeById = {};
   const cache = {};
   const BLUE_TOTAL = 45, RED_TOTAL = 35, RED_PTS = [["apmc", 0], ["ohc", 14], ["motera", 32]];
 
-  function init(data, router) { D = data; R = router; stopById = {}; routeById = {}; data.stops.forEach((s) => (stopById[s.id] = s)); data.routes.forEach((r) => (routeById[r.id] = r)); }
+  function init(data, router) { busCache.clear(); D = data; R = router; stopById = {}; routeById = {}; data.stops.forEach((s) => (stopById[s.id] = s)); data.routes.forEach((r) => (routeById[r.id] = r)); }
 
   // minutes at each stop of a route given anchor points [[stop, min]], interpolated by distance along the route's stop list
   function interp(route, pts) {
@@ -54,7 +55,10 @@
     const key = route + dir + day; if (cache[key]) return cache[key];
     let trips = [];
     const ids = routeById[route].stops;
-    if (route === "blue") {
+    if (D.amtsTrips && D.amtsTrips[route]) {
+      const a = D.amtsTrips[route];
+      a.t.forEach((tr) => { const o = a.p[tr[1]], times = {}; for (let i = 0; i < ids.length; i++) if (o[i] >= 0 && times[ids[i]] === undefined) times[ids[i]] = tr[0] + o[i]; trips.push(times); });
+    } else if (route === "blue") {
       const off = interp("blue", [[ids[0], 0], [ids[ids.length - 1], BLUE_TOTAL]]);
       for (let t = 380; t <= 1380; t += blueHeadway(t, day)) {
         const times = {}; ids.forEach((id) => (times[id] = dir > 0 ? t + off[id] : t + (BLUE_TOTAL - off[id]))); trips.push(times);
@@ -79,14 +83,14 @@
     return (cache[key] = trips);
   }
 
-  const dirOf = (route, from, to) => { const s = routeById[route].stops; return s.indexOf(to) > s.indexOf(from) ? 1 : -1; };
-  const isTimed = (route) => route === "blue" || route === "red" || route === "yellow" || route === "violet";
+  const dirOf = (route, from, to) => { if (routeById[route].oneWay) return 1; const s = routeById[route].stops; return s.indexOf(to) > s.indexOf(from) ? 1 : -1; };
+  const isTimed = (route) => route === "blue" || route === "red" || route === "yellow" || route === "violet" || !!(D.amtsTrips && D.amtsTrips[route]);
 
   // earliest run that serves both stops, departing `from` at or after `after`
   function ride(route, from, to, after, day) {
     const dir = dirOf(route, from, to); let best = null;
     gen(route, dir, day).forEach((t) => {
-      if (t[from] === undefined || t[to] === undefined) return;
+      if (t[from] === undefined || t[to] === undefined || t[to] <= t[from]) return;
       if (t[from] >= after - 1e-6 && (!best || t[from] < best[from])) best = t;
     });
     return best ? { dep: best[from], arr: best[to], dir } : null;
@@ -115,16 +119,17 @@
   // ---- fares (metro: by number of stations, token fare; BRTS: rough estimate)
   function metroFare(stations) { return stations <= 3 ? 5 : stations <= 7 ? 10 : stations <= 11 ? 15 : stations <= 15 ? 20 : 25; }
   function fare(legs) {
-    let st = 0, brts = 0, any = false, drive = 0;
+    let st = 0, brts = 0, any = false, drive = 0, amts = 0;
     legs.forEach((l) => {
       if (l.type === "drive") { const k = l.km || 0; drive += l.veh === "auto" ? 25 + 20 * Math.max(0, k - 1.2) : 50 + 13 * k; return; }
       if (l.type !== "ride") return; any = true;
       if (routeById[l.route].mode === "metro") st += l.stops.length - 1;
+      else if (routeById[l.route].mode === "amts") { let k = 0; for (let i = 1; i < l.stops.length; i++) k += R.km(stopById[l.stops[i - 1]], stopById[l.stops[i]]); amts += Math.min(30, Math.max(5, Math.round(5 + k * 1.1))); }
       else { let k = 0; for (let i = 1; i < l.stops.length; i++) k += R.km(stopById[l.stops[i - 1]], stopById[l.stops[i]]); brts += Math.min(25, Math.max(5, Math.round(k * 1.2 * 1.3))); }
     });
     const metro = st ? metroFare(st) : 0;
     drive = Math.round(drive / 5) * 5;
-    return { total: metro + brts + drive, metro, brts, drive, stations: st, any };
+    return { total: metro + brts + amts + drive, metro, brts, amts, drive, stations: st, any };
   }
 
   // ---- BRTS service hours (estimates: ~06:00 first bus, last boarding ~22:45). Average wait = half the headway.
@@ -164,6 +169,15 @@
     return ended ? { ok: false, ended, start } : { ok: true, start, arr: t, total: t - start, legs };
   }
 
-  const api = { busService, BUS_FIRST, BUS_LAST, init, now, dayType, fmt, ride, nextAt, firstAt, lastAt, simulate, fare, metroFare, gen, dirOf };
+  // which AMTS routes have trips around time t (cached per 10-minute bucket), and their average wait
+  function busCtx(t) {
+    const key = Math.floor(t / 10); if (busCache.has(key)) return busCache.get(key);
+    const tt = key * 10 + 5, active = new Set(), wait = {};
+    if (D && D.amtsTrips) D.routes.forEach((r) => { const a = D.amtsTrips[r.id]; if (!a) return; let n = 0;
+      for (let i = 0; i < a.t.length; i++) { const x = a.t[i][0]; if (x >= tt - 45 && x <= tt + 105) n++; }
+      if (n) { active.add(r.id); wait[r.id] = Math.min(60, Math.max(2, 100 / n)); } });
+    const out = { active, wait }; busCache.set(key, out); return out;
+  }
+  const api = { busCtx, busService, BUS_FIRST, BUS_LAST, init, now, dayType, fmt, ride, nextAt, firstAt, lastAt, simulate, fare, metroFare, gen, dirOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.AMDSched = api;
 })(typeof window !== "undefined" ? window : globalThis);

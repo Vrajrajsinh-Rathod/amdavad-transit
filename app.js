@@ -1,5 +1,5 @@
 (function () {
-  const D = window.AMD, R = window.AMDRouter, S = window.AMDSched; S.init(D, R);
+  const D = window.AMD, R = window.AMDRouter, S = window.AMDSched; if (window.AMDAMTS && window.AMTS_DATA) window.AMDAMTS.merge(D, window.AMTS_DATA); S.init(D, R);
   const $ = (id) => document.getElementById(id);
   const stopById = {}; D.stops.forEach((s) => (stopById[s.id] = s));
   const routeById = {}; D.routes.forEach((r) => (routeById[r.id] = r));
@@ -7,7 +7,7 @@
 
   /* ---------- text ---------- */
   const T = {
-    en: { title: "Amdavad Transit", sub: "Namaste! Metro + BRTS", from: "From", to: "To", swap: "Swap",
+    en: { title: "Amdavad Transit", sub: "Namaste! Metro + BRTS + AMTS", from: "From", to: "To", swap: "Swap",
       whereTo: "Where to?", welcomeS: "Pick a start and a destination to compare Metro and BRTS journeys.",
       tryTrip: "Try a journey", popular: "Popular places", linesH: "Metro lines", stationsN: "stations",
       pickTo: "Now choose a destination.", pickFrom: "Now choose a starting point.", noroute: "No route found between these points.",
@@ -61,16 +61,16 @@
   const state = { saved: loadSaved(), when: null, whenDay: 0, arriveBy: null, tab: "transit", sort: "fastest", roadSel: null, me: null, lang: "en", from: null, to: null, sel: 0, results: [], view: null, focus: null, anim: false, open: {} };
 
   const NEWT = {
-    en: { sSettings: "Settings", sTheme: "Theme", sAuto: "Auto", sLight: "Light", sDark: "Dark", sText: "Text size", sNormal: "Normal", sLarge: "Large", sXL: "Extra large", sHC: "High contrast", sOff: "Off", sOn: "On", sLang: "Language", sDone: "Done",
+    en: { bus: "Bus", busAt: "Bus", amtsNote: "AMTS bus times are from the published AMTS timetable (via a community feed built from amts.co.in), assumed the same every day. Real buses can run late. AMTS fares are rough estimates.", sSettings: "Settings", sTheme: "Theme", sAuto: "Auto", sLight: "Light", sDark: "Dark", sText: "Text size", sNormal: "Normal", sLarge: "Large", sXL: "Extra large", sHC: "High contrast", sOff: "Off", sOn: "On", sLang: "Language", sDone: "Done",
       pHome: "Home", pWork: "Work", pSetHome: "Set Home", pSetWork: "Set Work", pEdit: "Change", myPlaces: "My places", recentH: "Recent trips", pickFor: "Search or tap the map to choose", cancel: "Cancel", pSaved: "saved", saveTime: "Saved time", wkdays: "weekdays",
       nextH: "Next trains near you", nrStation: "Nearest station", walkTo: "walk", leaveIn: "leave in", leaveNow: "leave now", noTrainNow: "no more trains today", setHint: "Set Home or Work to see the next trains from the station nearest to it.", near: "Near", nearMe: "Near you", toward: "toward", dayEnd: "No more trains today",
       shareB: "Share", remindB: "Remind me", uberB: "Open in Uber ↗", uberLast: "Cab for the last stretch ↗", copied: "Copied to clipboard", remindDone: "Reminder file ready: open it to add it to your calendar", fMetro: "Metro",
       stLines: "Lines", stNearby: "Nearby", stBoard: "Board toward" },
-    gu: { sSettings: "સેટિંગ્સ", sTheme: "થીમ", sAuto: "ઓટો", sLight: "લાઇટ", sDark: "ડાર્ક", sText: "અક્ષરનું કદ", sNormal: "સામાન્ય", sLarge: "મોટું", sXL: "ખૂબ મોટું", sHC: "ઊંચો કોન્ટ્રાસ્ટ", sOff: "બંધ", sOn: "ચાલુ", sLang: "ભાષા", sDone: "થઈ ગયું",
+    gu: { bus: "બસ", busAt: "બસ", amtsNote: "AMTS બસના સમય AMTS ના પ્રસિદ્ધ ટાઇમટેબલ (amts.co.in પરથી બનેલા સમુદાય ફીડ મારફતે) મુજબ છે અને દરરોજ સરખા માનેલ છે. બસ મોડી પડી શકે છે. AMTS ભાડું અંદાજિત છે.", sSettings: "સેટિંગ્સ", sTheme: "થીમ", sAuto: "ઓટો", sLight: "લાઇટ", sDark: "ડાર્ક", sText: "અક્ષરનું કદ", sNormal: "સામાન્ય", sLarge: "મોટું", sXL: "ખૂબ મોટું", sHC: "ઊંચો કોન્ટ્રાસ્ટ", sOff: "બંધ", sOn: "ચાલુ", sLang: "ભાષા", sDone: "થઈ ગયું",
       pHome: "ઘર", pWork: "ઓફિસ", pSetHome: "ઘર સેટ કરો", pSetWork: "ઓફિસ સેટ કરો", pEdit: "બદલો", myPlaces: "મારાં સ્થળ", recentH: "તાજેતરની મુસાફરી", pickFor: "શોધો અથવા નકશા પર ટૅપ કરો", cancel: "રદ કરો", pSaved: "સાચવ્યું",
       nextH: "તમારી નજીક આગલી ટ્રેન", nrStation: "નજીકનું સ્ટેશન", walkTo: "ચાલવું", leaveIn: "નીકળો", noTrainNow: "આજે વધુ ટ્રેન નથી", near: "નજીક", nearMe: "તમારી નજીક", toward: "તરફ",
       shareB: "શેર કરો", remindB: "યાદ અપાવો", uberB: "Uber માં ખોલો ↗", fMetro: "મેટ્રો", stLines: "લાઇન", stNearby: "નજીકમાં" },
-    hi: { sSettings: "सेटिंग्स", sTheme: "थीम", sAuto: "ऑटो", sLight: "लाइट", sDark: "डार्क", sText: "अक्षर का आकार", sNormal: "सामान्य", sLarge: "बड़ा", sXL: "बहुत बड़ा", sHC: "हाई कंट्रास्ट", sOff: "बंद", sOn: "चालू", sLang: "भाषा", sDone: "हो गया",
+    hi: { bus: "बस", busAt: "बस", amtsNote: "AMTS बस के समय AMTS की प्रकाशित समय-सारणी (amts.co.in से बने सामुदायिक फ़ीड के ज़रिए) के अनुसार हैं और हर दिन एक जैसे माने गए हैं। बसें देर से चल सकती हैं। AMTS किराया अनुमानित है।", sSettings: "सेटिंग्स", sTheme: "थीम", sAuto: "ऑटो", sLight: "लाइट", sDark: "डार्क", sText: "अक्षर का आकार", sNormal: "सामान्य", sLarge: "बड़ा", sXL: "बहुत बड़ा", sHC: "हाई कंट्रास्ट", sOff: "बंद", sOn: "चालू", sLang: "भाषा", sDone: "हो गया",
       pHome: "घर", pWork: "ऑफ़िस", pSetHome: "घर सेट करें", pSetWork: "ऑफ़िस सेट करें", pEdit: "बदलें", myPlaces: "मेरी जगहें", recentH: "हाल की यात्राएँ", pickFor: "खोजें या नक़्शे पर टैप करें", cancel: "रद्द करें", pSaved: "सेव हुआ",
       nextH: "आपके पास अगली ट्रेनें", nrStation: "सबसे पास का स्टेशन", walkTo: "पैदल", leaveIn: "निकलें", noTrainNow: "आज और ट्रेन नहीं", near: "पास", nearMe: "आपके पास", toward: "की ओर",
       shareB: "शेयर करें", remindB: "याद दिलाएँ", uberB: "Uber में खोलें ↗", fMetro: "मेट्रो", stLines: "लाइनें", stNearby: "आसपास" }
@@ -213,12 +213,13 @@
     // stations
     D.stops.forEach((s) => {
       const hot = onRoute.has(s.id), ln = s.mode === "metro" ? lineOf(s.id) : null;
+      if (s.mode === "amts" && !hot) return;   // ~3,000 bus stops: only draw those on the selected trip
       if (!segs && f && s.mode === "metro" && f !== ln && !s.interchange) return;
       if (!segs && f && s.mode === "brts" && f !== "brts") return;
       const key = s.interchange || ["thaltejgam", "vastralgam", "apmc", "mahatmamandir", "giftcity"].includes(s.id);
       const m = L.circleMarker(ll(s), s.mode === "metro"
         ? { radius: s.interchange ? 8 : hot ? 7 : zoom < 12 ? 3.5 : 5.5, color: s.interchange ? cv("--text") : cv("--" + ln), weight: 3.5, fillColor: ring, fillOpacity: 1, opacity: segs && !hot ? 0.45 : 1 }
-        : { radius: 5, color: ring, weight: 1.5, fillColor: cv("--brts"), fillOpacity: 1, opacity: segs && !hot ? 0.45 : 0.9 });
+        : { radius: 5, color: ring, weight: 1.5, fillColor: s.mode === "amts" ? "#B03A2E" : cv("--brts"), fillOpacity: 1, opacity: segs && !hot ? 0.45 : 0.9 });
       const showName = zoom >= 15 || (key && zoom >= 11) || (hot && (ends.has(s.id) || zoom >= 14));
       m.bindTooltip(esc(nm(s)), { permanent: !!showName && !(f && !segs && s.mode === "brts" && zoom < 13), direction: "right", offset: [9, 0], className: "stl" });
       m.on("click", (e) => { L.DomEvent.stopPropagation(e); openPopup(toPt(s), [s.lat, s.lon]); });
@@ -457,6 +458,7 @@
     if (o.now) { state.when = null; state.arriveBy = null; state.whenDay = 0; }
     else { state.whenDay = o.day || 0; state.arriveBy = o.arrive ? o.min : null; state.when = o.min; }
     rememberCommute(o);
+    if (state.from && state.to) { state.results = runPlan(); state.sel = 0; state.open = {}; }
     if (state.results.length) prepare(); closeTimeSheet(); renderContent(); draw();
   }
   let tsMode = "leave";
@@ -517,10 +519,20 @@
     renderContent(); if (tab !== "transit" && state.roadSel) fitRoute(); else if (tab === "transit") fitRoute(); draw();
   }
   function setCompact() { const p = document.querySelector(".panel"); if (p) p.classList.toggle("compact", !!(state.from && state.to)); }
+  // time-of-day aware choice of AMTS routes (only routes with trips around the travel time)
+  const planCtx = (t0) => ({ t0, bus: S.busCtx });
+  // plan for buses that run at the time of travel; for "arrive by", plan again at the time you would actually leave
+  function runPlan() {
+    if (state.arriveBy == null) return R.planAll(D, state.from, state.to, planCtx(startMin()));
+    let res = R.planAll(D, state.from, state.to, planCtx(state.arriveBy - 60));
+    const best = Math.min(...res.filter((r) => r.legs.some((l) => l.type === "ride")).map((r) => r.totalMin), 9999);
+    if (best < 9999 && Math.abs(best + 5 - 60) > 15) res = R.planAll(D, state.from, state.to, planCtx(state.arriveBy - best - 5));
+    return res;
+  }
   function replan(fit) {
     state.results = []; state.sel = 0; state.open = {}; state.roadSel = null;
     if (state.from && state.to) {
-      state.results = R.planAll(D, state.from, state.to); prepare(); pushRecent();
+      state.results = runPlan(); prepare(); pushRecent();
       ["foot", "bike", "car"].forEach((p) => road(p));
       if (state.tab !== "transit") state.roadSel = roadCache[rKey(PROF[state.tab])] || null;
     }
@@ -540,13 +552,13 @@
   const gmUrl = (a, b) => "https://www.google.com/maps/dir/?api=1&origin=" + a.lat.toFixed(5) + "," + a.lon.toFixed(5) + "&destination=" + b.lat.toFixed(5) + "," + b.lon.toFixed(5) + "&travelmode=transit";
   const vehIc = { auto: "🛺", cab: "🚕" };
   const vehName = (v) => LX()["t" + v[0].toUpperCase() + v.slice(1)] || v;
-  const tagOf = (r) => (r.access ? vehName(r.access) + " + " + LX().tTransit : r.legs.some((l) => l.type === "ride") ? LX()[r.key] : LX().walkonly);
+  const tagOf = (r) => (r.access ? vehName(r.access) + " + " + LX().tTransit : r.legs.some((l) => l.type === "ride") ? (LX()[r.key] || LX()[String(r.key).replace(/2$/, "")] || "") : LX().walkonly);
 
   function renderWelcome() {
     const t = LX(), tr = trips();
     const lines = METRO.map((r) => `<button type="button" class="lcard" data-line="${r.id}"><span class="lbadge" style="background:var(--${r.id})">🚇</span><span><b>${esc(rname(r))}</b><small>${esc(nm(stopById[r.stops[0]]))} ↔ ${esc(nm(stopById[r.stops[r.stops.length - 1]]))} · ${r.stops.length} ${esc(t.stationsN)}</small></span></button>`).join("");
     const trip = tr.map((p, i) => {
-      const r = R.plan(D, p[0], p[1])[0];
+      const r = R.plan(D, p[0], p[1], { modes: ["metro", "brts"] })[0];
       const mini = r ? r.legs.filter((l) => l.type === "ride").map((l) => `<i style="background:${colOf(l.route)}"></i>`).join("") : "";
       return `<button type="button" class="trip" data-t="${i}"><span class="mini">${mini}</span><span class="tn">${esc(nm(p[0]).replace(" Railway Station", ""))} → ${esc(nm(p[1]).replace(" Railway Station", ""))}${r ? `<small>~${mm(r.totalMin)} ${esc(t.min)}</small>` : ""}</span><span aria-hidden="true">›</span></button>`;
     }).join("");
@@ -650,16 +662,16 @@
           }
           const rt = routeById[l.route], n = l.stops.length - 1, key = r.sig + l.route + l.from;
           const mid = l.stops.map((id) => `<li>${esc(nm(stopById[id]))}</li>`).join("");
-          const train = sl ? `<div class="ss tr"><b>${esc(t.trainAt)} ${S.fmt(sl.dep)}</b>${sl.timed ? "" : " ~"} · ${esc(t.wait)} ~${mm(sl.wait)} ${esc(t.min)}${sl.next.length ? ` <span class="nx">${esc(t.next || "Next")}: ${sl.next.map(S.fmt).join(", ")}</span>` : ""}</div>` : "";
-          return `<li class="step" style="--lc:${colOf(l.route)}"><span class="ic">${icOf(l.route)}</span><div><div class="st">${esc(rname(rt))}</div><div class="ss"><b>${esc(t.board)}</b> ${esc(nm(stopById[l.from]))}</div>${train}<div class="ss">${n} ${esc(n === 1 ? t.stop : t.stops)}${sl ? " · ~" + mm(sl.arr - sl.dep) + " " + esc(t.min) + " " + esc(t.ride) : ""}</div><details class="more" data-k="${esc(key)}"${state.open[key] ? " open" : ""}><summary>${esc(t.showStops)}</summary><ul class="stoplist">${mid}</ul></details><div class="ss"><b>${esc(t.getOff)}</b> ${esc(nm(stopById[l.to]))}${sl ? ` <span class="tm">${S.fmt(sl.arr)}</span>` : ""}</div></div></li>`;
+          const train = sl ? `<div class="ss tr"><b>${esc(rt.mode === "amts" ? t.busAt : t.trainAt)} ${S.fmt(sl.dep)}</b>${sl.timed ? "" : " ~"} · ${esc(t.wait)} ~${mm(sl.wait)} ${esc(t.min)}${sl.next.length ? ` <span class="nx">${esc(t.next || "Next")}: ${sl.next.map(S.fmt).join(", ")}</span>` : ""}</div>` : "";
+          return `<li class="step" style="--lc:${colOf(l.route)}"><span class="ic">${icOf(l.route)}</span><div><div class="st">${esc(rname(rt))}${rt.toward ? ` <small class="tw">→ ${esc(rt.toward)}</small>` : ""}</div><div class="ss"><b>${esc(t.board)}</b> ${esc(nm(stopById[l.from]))}</div>${train}<div class="ss">${n} ${esc(n === 1 ? t.stop : t.stops)}${sl ? " · ~" + mm(sl.arr - sl.dep) + " " + esc(t.min) + " " + esc(t.ride) : ""}</div><details class="more" data-k="${esc(key)}"${state.open[key] ? " open" : ""}><summary>${esc(t.showStops)}</summary><ul class="stoplist">${mid}</ul></details><div class="ss"><b>${esc(t.getOff)}</b> ${esc(nm(stopById[l.to]))}${sl ? ` <span class="tm">${S.fmt(sl.arr)}</span>` : ""}</div></div></li>`;
         }).join("");
         const endRow = `<li class="step walk"><span class="ic" style="background:var(--red);color:#fff">⚑</span><div><div class="st">${esc(nm(state.to))}</div>${ok ? `<div class="ss">${esc(t.arriveAt)} ${S.fmt(sim.arr)}</div>` : ""}</div></li>`;
-        const fareLine = (r.fare.any ? `<div class="note">${esc(t.fareNote)}</div>` : "") + (r.fare.drive ? `<div class="note">${esc(t.driveNote)}</div>` : "");
+        const fareLine = (r.fare.any ? `<div class="note">${esc(t.fareNote)}</div>` : "") + (r.fare.drive ? `<div class="note">${esc(t.driveNote)}</div>` : "") + (r.legs.some((l) => l.type === "ride" && routeById[l.route].mode === "amts") ? `<div class="note">${esc(t.amtsNote)}</div>` : "");
         const lastLeg = r.legs[r.legs.length - 1], lastRide = [...r.legs].reverse().find((l) => l.type === "ride");
         const cabLast = ok && lastLeg && lastLeg.type === "walk" && lastLeg.km > 1 && lastRide ? `<a href="${uberUrl(stopById[lastRide.to], state.to)}" target="_blank" rel="noopener">${esc(t.uberLast)}</a>` : "";
         steps = `<ol class="steps">${startRow}${body}${endRow}</ol><div class="acts">${ok ? `<button type="button" data-share="${i}">⤴ ${esc(t.shareB)}</button><button type="button" data-remind="${i}">🔔 ${esc(t.remindB)}</button>` : ""}${cabLast}<a class="gm" href="${gmUrl(state.from, state.to)}" target="_blank" rel="noopener">${esc(t.gmaps)}</a></div>${fareLine}<div class="note">${esc(t.sched)}</div>`;
       }
-      const fp = []; if (r.fare.metro) fp.push(`${t.fMetro} ${rs(r.fare.metro)}`); if (r.fare.brts) fp.push(`BRTS ~${rs(r.fare.brts)}`); if (r.fare.drive) fp.push(`${vehName(r.access || "auto")} ~${rs(r.fare.drive)}`);
+      const fp = []; if (r.fare.metro) fp.push(`${t.fMetro} ${rs(r.fare.metro)}`); if (r.fare.brts) fp.push(`BRTS ~${rs(r.fare.brts)}`); if (r.fare.amts) fp.push(`AMTS ~${rs(r.fare.amts)}`); if (r.fare.drive) fp.push(`${vehName(r.access || "auto")} ~${rs(r.fare.drive)}`);
       const fareParts = fp.length > 1 ? `<div class="fb">${esc(fp.join(" + "))}</div>` : "";
       const fareChip = r.fare.any ? `<span class="fare">${rs(r.fare.total)}</span>` : `<span class="fare">${esc(t.free)}</span>`;
       const early = ok && state.arriveBy != null && state.arriveBy - sim.arr > 20 ? `<div class="warn">⏱ ${esc(t.earlyA)} ${hmLen(state.arriveBy - sim.arr)} ${esc(t.earlyB)}</div>` : "";
@@ -964,7 +976,7 @@
     const shared = loadSharedTrip();
     applyTheme(); bindSettings(); window.addEventListener("load", applyTheme);
     setSheet("half", true); fitAll(); renderChrome();
-    state.results = state.from && state.to ? R.planAll(D, state.from, state.to) : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
+    state.results = state.from && state.to ? runPlan() : []; if (state.results.length) { prepare(); ["foot", "bike", "car"].forEach((p) => road(p)); }
     if (shared) syncInputs();
     if (state.results.length) fitRoute();
     renderContent(); draw();
